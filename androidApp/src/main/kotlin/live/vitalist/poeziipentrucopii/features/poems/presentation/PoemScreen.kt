@@ -1,24 +1,19 @@
 package live.vitalist.poeziipentrucopii.features.poems.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,22 +24,31 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import live.vitalist.poeziipentrucopii.R
 import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
+import live.vitalist.poeziipentrucopii.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,161 +58,272 @@ fun PoemScreen(
     onBack: () -> Unit,
 ) {
     val poemData = remember(poemId) {
-        runCatching {
-            repository.getHeader(poemId) to repository.getContent(poemId)
-        }.getOrNull()
+        runCatching { repository.getHeader(poemId) to repository.getContent(poemId) }.getOrNull()
     }
-
     if (poemData == null) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text(text = stringResource(R.string.poem_unavailable)) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_arrow_back),
-                                contentDescription = stringResource(R.string.back),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    },
-                )
-            },
-        ) { padding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = stringResource(R.string.poem_content_error))
-            }
-        }
+        PoemUnavailableScreen(onBack = onBack)
         return
     }
 
     val (header, content) = poemData
+    val verses = remember(content.poem) {
+        content.poem.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    }
+    var activeIndex by remember(poemId) { mutableIntStateOf(0) }
+    var highlightedWordCount by remember(poemId) { mutableIntStateOf(0) }
+    var playTrigger by remember(poemId) { mutableIntStateOf(0) }
+    var isSpeaking by remember(poemId) { mutableStateOf(false) }
+    var isListening by remember(poemId) { mutableStateOf(false) }
+
     val favoriteIds by repository.favoriteIds.collectAsState()
     val isFavorite = favoriteIds.contains(header.poemId)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var saving by remember { mutableStateOf(false) }
     val saveErrorText = stringResource(R.string.favorites_save_error)
 
+    LaunchedEffect(activeIndex, playTrigger, verses) {
+        if (activeIndex >= verses.size || isListening) {
+            isSpeaking = false
+            return@LaunchedEffect
+        }
+        val wordsCount = verses[activeIndex].split(" ").size
+        highlightedWordCount = 0
+        isSpeaking = true
+        delay(220)
+        for (w in 1..wordsCount) {
+            highlightedWordCount = w
+            delay(360)
+        }
+        delay(280)
+        isSpeaking = false
+    }
+
+    val hintText = when {
+        isListening -> stringResource(R.string.hint_listening_mic)
+        isSpeaking -> stringResource(R.string.hint_listening_verse)
+        activeIndex >= verses.size -> stringResource(R.string.hint_stanza_done)
+        else -> stringResource(R.string.hint_speak_verse)
+    }
+
     Scaffold(
+        containerColor = AppColors.DarkSurface,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { _ ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding(),
-        ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val coverHeight = (maxWidth * 0.85f).coerceIn(280.dp, 420.dp)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(coverHeight),
-                ) {
-                    PoemCover(header = header, expanded = true)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.background(Color(0x59000000), CircleShape),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_arrow_back),
-                                contentDescription = stringResource(R.string.back),
-                                tint = Color.White,
-                            )
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                        IconButton(
-                            enabled = !saving,
-                            onClick = {
-                                scope.launch {
-                                    saving = true
-                                    try {
-                                        if (isFavorite) {
-                                            repository.removeFavorite(header.poemId)
-                                        } else {
-                                            repository.addFavorite(header.poemId)
-                                        }
-                                    } catch (_: Exception) {
-                                        snackbarHostState.showSnackbar(saveErrorText)
-                                    } finally {
-                                        saving = false
-                                    }
-                                }
-                            },
-                            modifier = Modifier.background(Color(0x59000000), CircleShape),
-                        ) {
-                            if (saving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp,
-                                    color = Color.White,
-                                )
-                            } else {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (isFavorite) {
-                                            R.drawable.ic_star_filled
-                                        } else {
-                                            R.drawable.ic_star_outline
-                                        },
-                                    ),
-                                    contentDescription = stringResource(
-                                        if (isFavorite) {
-                                            R.string.remove_from_favorites
-                                        } else {
-                                            R.string.add_to_favorites
-                                        },
-                                    ),
-                                    tint = Color.White,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
+        Box(modifier = Modifier.fillMaxSize()) {
+            PoemImage(imageKey = header.image)
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
-                contentAlignment = Alignment.Center,
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to AppColors.DarkSurface.copy(alpha = 0.45f),
+                            0.5f to AppColors.DarkSurface.copy(alpha = 0.75f),
+                            1f to AppColors.DarkSurface.copy(alpha = 0.90f),
+                        ),
+                    ),
+            )
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column(
-                    modifier = Modifier.widthIn(max = 640.dp),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SelectionContainer {
-                        Text(
-                            text = content.poem,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 20.sp,
-                                lineHeight = 34.sp,
-                            ),
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(AppColors.DarkSurfaceContainerHigh.copy(alpha = 0.8f)),
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back),
+                            tint = AppColors.DarkOnSurface,
                         )
                     }
-                    val source = header.source?.trim()
-                    if (!source.isNullOrEmpty()) {
-                        Spacer(modifier = Modifier.height(24.dp))
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         Text(
-                            text = stringResource(R.string.source_label, source),
-                            style = MaterialTheme.typography.bodySmall,
+                            text = header.title,
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = AppColors.DarkOnSurface,
+                            textAlign = TextAlign.Center,
+                        )
+                        VerseProgressDots(
+                            totalVerses = verses.size.coerceAtMost(12),
+                            activeIndex = activeIndex,
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    if (isFavorite) {
+                                        repository.removeFavorite(header.poemId)
+                                    } else {
+                                        repository.addFavorite(header.poemId)
+                                    }
+                                } catch (_: Exception) {
+                                    snackbarHostState.showSnackbar(saveErrorText)
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(AppColors.DarkSurfaceContainerHigh.copy(alpha = 0.8f)),
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                id = if (isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline,
+                            ),
+                            contentDescription = stringResource(
+                                if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites,
+                            ),
+                            tint = if (isFavorite) AppColors.Accent else AppColors.DarkOnSurface,
                         )
                     }
                 }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Column(
+                        modifier = Modifier.widthIn(max = 448.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        verses.forEachIndexed { idx, line ->
+                            VerseText(
+                                line = line,
+                                index = idx,
+                                activeIndex = activeIndex,
+                                highlightedWordCount = highlightedWordCount,
+                            )
+                        }
+                    }
+                }
+
+                PoemPracticeDock(
+                    hintText = hintText,
+                    isSpeaking = isSpeaking,
+                    isListening = isListening,
+                    onRepeat = {
+                        if (activeIndex >= verses.size) activeIndex = 0
+                        playTrigger += 1
+                    },
+                    onMicClick = {
+                        if (isListening) return@PoemPracticeDock
+                        scope.launch {
+                            isSpeaking = false
+                            isListening = true
+                            delay(1100)
+                            isListening = false
+                            if (activeIndex < verses.size - 1) {
+                                activeIndex += 1
+                            } else {
+                                activeIndex = verses.size
+                            }
+                        }
+                    },
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun VerseText(
+    line: String,
+    index: Int,
+    activeIndex: Int,
+    highlightedWordCount: Int,
+) {
+    val baseStyle = MaterialTheme.typography.bodyLarge
+    if (index < activeIndex) {
+        Text(
+            text = line,
+            style = baseStyle,
+            color = AppColors.VerseRead,
+            textAlign = TextAlign.Center,
+        )
+        return
+    }
+    if (index > activeIndex) {
+        Text(
+            text = line,
+            style = baseStyle,
+            color = AppColors.VerseUnread,
+            textAlign = TextAlign.Center,
+        )
+        return
+    }
+    val words = line.split(" ")
+    val annotated = buildAnnotatedString {
+        words.forEachIndexed { wIdx, word ->
+            val isLit = wIdx < highlightedWordCount
+            val style = SpanStyle(
+                color = if (isLit) AppColors.VerseActive else AppColors.VerseUnread,
+                shadow = if (isLit) Shadow(AppColors.Accent.copy(alpha = 0.55f), blurRadius = 18f) else null,
+            )
+            withStyle(style) {
+                append(if (wIdx < words.lastIndex) "$word " else word)
+            }
+        }
+    }
+    Text(
+        text = annotated,
+        style = baseStyle,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PoemUnavailableScreen(onBack: () -> Unit) {
+    Scaffold(
+        containerColor = AppColors.DarkSurface,
+        topBar = {
+            TopAppBar(
+                title = { Text(text = stringResource(R.string.poem_unavailable)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = stringResource(R.string.poem_content_error))
         }
     }
 }

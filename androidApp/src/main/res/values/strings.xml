@@ -1,11 +1,40 @@
 <resources>
     <string name="app_name">Poezii Pentru Copii</string>
+
+    <!-- Onboarding: Welcome -->
+    <string name="onboarding_welcome_title">Bun venit în aplicația Poezii Pentru Copii</string>
+    <string name="onboarding_welcome_subtitle">Copilul ascultă poezia vers cu vers și o rostește înapoi, chiar înainte să știe să citească.</string>
+    <string name="onboarding_welcome_cta">Bine v-am găsit!</string>
+
+    <!-- Onboarding: Parents Paywall -->
+    <string name="onboarding_parents_badge">Părinți</string>
+    <string name="onboarding_paywall_title">Serviciu plătit, 100% sigur pentru copii</string>
+    <string name="onboarding_paywall_subtitle">Pentru a păstra aplicația complet lipsită de reclame și distrageri, accesul funcționează pe bază de abonament.</string>
+    <string name="paywall_plan_name">Abonament Familie</string>
+    <string name="paywall_plan_trial">7 zile gratuite, apoi lunar</string>
+    <string name="paywall_plan_price">19 lei/lună</string>
+    <string name="paywall_benefit_voice">Citire automată vers cu vers și ascultare vocală</string>
+    <string name="paywall_benefit_catalog">Toate categoriile și poeziile ilustrate</string>
+    <string name="paywall_benefit_safe">Fără reclame, poți anula oricând</string>
+    <string name="onboarding_paywall_cta">Înțeleg. Să continuăm cu plata.</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Bună, micule poet!</string>
+    <string name="home_title">Alege o poezie</string>
+    <string name="home_listen_guide">Ascultă poeziile</string>
+    <string name="poems_count">%1$d poezii</string>
+    <string name="verses_count">%1$d versuri</string>
     <string name="no_poems_available">Nu sunt poezii disponibile încă.</string>
-    <string name="no_poems_in_section">Nu sunt poezii în această secțiune.</string>
+
+    <!-- Poem Practice Screen -->
     <string name="poem_unavailable">Poezia nu este disponibilă</string>
     <string name="poem_content_error">Textul poeziei nu a putut fi încărcat.</string>
-    <string name="retry">Reîncearcă</string>
-    <string name="source_label">Sursă: %1$s</string>
+    <string name="hint_listening_verse">Ascultă versul…</string>
+    <string name="hint_speak_verse">Rostește versul luminat</string>
+    <string name="hint_listening_mic">Te ascult…</string>
+    <string name="hint_stanza_done">Bravo! Ai învățat toată strofa!</string>
+    <string name="repeat_verse">Mai repetă o dată</string>
+    <string name="speak_verse">Rostește versul</string>
     <string name="add_to_favorites">Adaugă la favorite</string>
     <string name="remove_from_favorites">Elimină din favorite</string>
     <string name="favorites_save_error">Favoritele nu au putut fi salvate.</string>

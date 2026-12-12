@@ -34,8 +34,8 @@ android {
         applicationId = "live.vitalist.poeziipentrucopii"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "0.2.0"
     }
     packaging {
         resources {
