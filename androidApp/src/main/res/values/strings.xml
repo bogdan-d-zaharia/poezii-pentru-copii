@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">Poezii Pentru Copii</string>
+    <string name="no_poems_available">Nu sunt poezii disponibile încă.</string>
+    <string name="no_poems_in_section">Nu sunt poezii în această secțiune.</string>
+    <string name="poem_unavailable">Poezia nu este disponibilă</string>
+    <string name="poem_content_error">Textul poeziei nu a putut fi încărcat.</string>
+    <string name="retry">Reîncearcă</string>
+    <string name="source_label">Sursă: %1$s</string>
+    <string name="add_to_favorites">Adaugă la favorite</string>
+    <string name="remove_from_favorites">Elimină din favorite</string>
+    <string name="favorites_save_error">Favoritele nu au putut fi salvate.</string>
+    <string name="back">Înapoi</string>
+    <string name="routing_error_title">Pagină inexistentă</string>
+    <string name="routing_error_action">Înapoi acasă</string>
 </resources>
