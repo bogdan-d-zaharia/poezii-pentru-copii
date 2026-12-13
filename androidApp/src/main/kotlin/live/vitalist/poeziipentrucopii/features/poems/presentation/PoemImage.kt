@@ -10,14 +10,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import coil3.compose.AsyncImage
 import live.vitalist.poeziipentrucopii.R
-import live.vitalist.poeziipentrucopii.features.poems.data.PoemImages
 
 @Composable
 fun PoemImage(
     imageKey: String?,
     modifier: Modifier = Modifier,
 ) {
+    if (imageKey != null && imageKey.startsWith("http")) {
+        AsyncImage(
+            model = imageKey,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.fillMaxSize(),
+        )
+        return
+    }
     val resId = resolvePoemDrawable(imageKey)
     if (resId == null) {
         Box(
@@ -37,50 +46,50 @@ fun PoemImage(
 
 @DrawableRes
 private fun resolvePoemDrawable(key: String?): Int? = when (key) {
-    PoemImages.CHILDREN_IN_WINTER_COATS -> R.drawable.winter
-    PoemImages.MOTHER_HOLDING_BABY -> R.drawable.mother_child
-    PoemImages.CHEERFUL_GRAY_RABBIT -> R.drawable.rabbit
-    PoemImages.SNOWBALL_FIGHT_WITH_SNOWMAN -> R.drawable.snowman
-    PoemImages.SPRING_FLOWER_WREATH -> R.drawable.spring_flowers
-    PoemImages.COLORFUL_SCHOOL_WREATH -> R.drawable.school
-    PoemImages.GIRL_BUILDING_SANDCASTLE -> R.drawable.summer
-    PoemImages.WINTER_CARTOON_SNOWMAN -> R.drawable.winter_cartoon_snowman
-    PoemImages.CHILDREN_LEARNING -> R.drawable.learning_children
-    PoemImages.CHILDREN_FEEDING_BIRDS -> R.drawable.children_feeding_birds
-    PoemImages.BACK_TO_SCHOOL_BOARD -> R.drawable.back_to_school
-    PoemImages.CALM_TEACHER_IN_CLASSROOM -> R.drawable.calm_teacher_classroom
-    PoemImages.FRESH_RED_APPLE -> R.drawable.red_apple
-    PoemImages.RED_ROSE_DRAWING -> R.drawable.red_rose
-    PoemImages.EASTER_BUNNY -> R.drawable.easter_bunny
-    PoemImages.GIRL_PLAYING_GUITAR -> R.drawable.girl_playing_guitar
-    PoemImages.CHILDREN_WITH_BUTTERFLIES -> R.drawable.children_with_butterflies
-    PoemImages.CHILDREN_SINGING_CAROLS -> R.drawable.children_singing_carols
-    PoemImages.MOTHER_DAY_PORTRAIT -> R.drawable.mother_day
-    PoemImages.MOTHER_AND_CHILD_BAKING -> R.drawable.mother_and_child_baking
-    PoemImages.MOTHER_WITH_NEWBORN -> R.drawable.mother_with_newborn
-    PoemImages.FAMILY_STANDING_TOGETHER -> R.drawable.family_together
-    PoemImages.CHILDREN_SKIING -> R.drawable.skiers
-    PoemImages.WINTER_SNOW_GLOBE -> R.drawable.snow_globe
-    PoemImages.FAIRY_TALE_WINTER_HOUSE -> R.drawable.witch_house
-    PoemImages.TOY_SANTA_WITH_GIFT -> R.drawable.gentle_santa_claus
-    PoemImages.SANTA_VISITING_CHILD -> R.drawable.santa_with_child
-    PoemImages.CLASSIC_SANTA_CLAUS -> R.drawable.classic_santa_claus
-    PoemImages.YOUNG_SPOTTED_GOAT -> R.drawable.young_goat
-    PoemImages.SINGLE_SNOWDROP_BLOOM -> R.drawable.snowdrop_in_spring
-    PoemImages.SNOWDROP_CLUSTER -> R.drawable.snowdrop_through_snow
-    PoemImages.DANDELIONS_IN_BREEZE -> R.drawable.dandelion_in_breeze
-    PoemImages.BROWN_CRICKET_ON_LEAF -> R.drawable.cricket_on_leaf
-    PoemImages.GOLDEN_AUTUMN_CARPET -> R.drawable.golden_autumn_leaves
-    PoemImages.DECORATED_FIR_TREE -> R.drawable.decorated_fir_tree
-    PoemImages.CHILD_IN_PRAYER -> R.drawable.child_in_prayer
-    PoemImages.BROWN_TEDDY_BEAR -> R.drawable.brown_teddy_bear
-    PoemImages.SMILING_BOY_PORTRAIT -> R.drawable.smiling_child_portrait
-    PoemImages.TODDLER_BRUSHING_TEETH -> R.drawable.child_with_toothbrush
-    PoemImages.WORKING_OXEN -> R.drawable.oxen_with_yoke
-    PoemImages.STORK_IN_NEST -> R.drawable.stork_in_nest
-    PoemImages.NATIVITY_SCENE -> R.drawable.nativity_scene
-    PoemImages.CHEERFUL_CHRISTMAS_ELF -> R.drawable.cheerful_christmas_elf
-    PoemImages.SHADY_GREEN_TREE -> R.drawable.shady_green_tree
-    PoemImages.VINTAGE_CAROL_SINGERS -> R.drawable.vintage_carol_singers
+    "winter" -> R.drawable.winter
+    "mother_child" -> R.drawable.mother_child
+    "rabbit" -> R.drawable.rabbit
+    "snowman" -> R.drawable.snowman
+    "spring_flowers" -> R.drawable.spring_flowers
+    "school" -> R.drawable.school
+    "summer" -> R.drawable.summer
+    "winter_cartoon_snowman" -> R.drawable.winter_cartoon_snowman
+    "learning_children" -> R.drawable.learning_children
+    "children_feeding_birds" -> R.drawable.children_feeding_birds
+    "back_to_school" -> R.drawable.back_to_school
+    "calm_teacher_classroom" -> R.drawable.calm_teacher_classroom
+    "red_apple" -> R.drawable.red_apple
+    "red_rose" -> R.drawable.red_rose
+    "easter_bunny" -> R.drawable.easter_bunny
+    "girl_playing_guitar" -> R.drawable.girl_playing_guitar
+    "children_with_butterflies" -> R.drawable.children_with_butterflies
+    "children_singing_carols" -> R.drawable.children_singing_carols
+    "mother_day" -> R.drawable.mother_day
+    "mother_and_child_baking" -> R.drawable.mother_and_child_baking
+    "mother_with_newborn" -> R.drawable.mother_with_newborn
+    "family_together" -> R.drawable.family_together
+    "skiers" -> R.drawable.skiers
+    "snow_globe" -> R.drawable.snow_globe
+    "witch_house" -> R.drawable.witch_house
+    "gentle_santa_claus" -> R.drawable.gentle_santa_claus
+    "santa_with_child" -> R.drawable.santa_with_child
+    "classic_santa_claus" -> R.drawable.classic_santa_claus
+    "young_goat" -> R.drawable.young_goat
+    "snowdrop_in_spring" -> R.drawable.snowdrop_in_spring
+    "snowdrop_through_snow" -> R.drawable.snowdrop_through_snow
+    "dandelion_in_breeze" -> R.drawable.dandelion_in_breeze
+    "cricket_on_leaf" -> R.drawable.cricket_on_leaf
+    "golden_autumn_leaves" -> R.drawable.golden_autumn_leaves
+    "decorated_fir_tree" -> R.drawable.decorated_fir_tree
+    "child_in_prayer" -> R.drawable.child_in_prayer
+    "brown_teddy_bear" -> R.drawable.brown_teddy_bear
+    "smiling_child_portrait" -> R.drawable.smiling_child_portrait
+    "child_with_toothbrush" -> R.drawable.child_with_toothbrush
+    "oxen_with_yoke" -> R.drawable.oxen_with_yoke
+    "stork_in_nest" -> R.drawable.stork_in_nest
+    "nativity_scene" -> R.drawable.nativity_scene
+    "cheerful_christmas_elf" -> R.drawable.cheerful_christmas_elf
+    "shady_green_tree" -> R.drawable.shady_green_tree
+    "vintage_carol_singers" -> R.drawable.vintage_carol_singers
     else -> null
 }

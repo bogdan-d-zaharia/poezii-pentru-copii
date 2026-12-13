@@ -59,7 +59,7 @@ fun PoemCover(
             .fillMaxSize()
             .clip(shape),
     ) {
-        PoemImage(imageKey = header.image)
+        PoemImage(imageKey = header.imageUrl)
         Box(
             modifier = Modifier
                 .fillMaxSize()

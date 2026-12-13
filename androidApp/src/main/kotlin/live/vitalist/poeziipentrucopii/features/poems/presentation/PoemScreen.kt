@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +49,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import live.vitalist.poeziipentrucopii.R
 import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
+import live.vitalist.poeziipentrucopii.features.poems.domain.PoemDetail
 import live.vitalist.poeziipentrucopii.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,15 +59,35 @@ fun PoemScreen(
     repository: PoemRepository,
     onBack: () -> Unit,
 ) {
-    val poemData = remember(poemId) {
-        runCatching { repository.getHeader(poemId) to repository.getContent(poemId) }.getOrNull()
+    var detail by remember(poemId) { mutableStateOf<PoemDetail?>(null) }
+    var isLoading by remember(poemId) { mutableStateOf(true) }
+
+    LaunchedEffect(poemId) {
+        isLoading = true
+        detail = runCatching { repository.getPoemDetail(poemId) }.getOrNull()
+        isLoading = false
     }
-    if (poemData == null) {
+
+    if (isLoading) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AppColors.DarkSurface),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator(color = AppColors.Accent)
+        }
+        return
+    }
+
+    val loaded = detail
+    if (loaded == null) {
         PoemUnavailableScreen(onBack = onBack)
         return
     }
 
-    val (header, content) = poemData
+    val header = loaded.header
+    val content = loaded.content
     val verses = remember(content.poem) {
         content.poem.lines().map { it.trim() }.filter { it.isNotEmpty() }
     }
@@ -110,7 +132,7 @@ fun PoemScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
-            PoemImage(imageKey = header.image)
+            PoemImage(imageKey = content.backgroundImageUrl ?: header.imageUrl)
             Box(
                 modifier = Modifier
                     .fillMaxSize()

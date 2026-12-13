@@ -75,7 +75,7 @@ fun PoemCard(
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(16.dp)),
         ) {
-            PoemImage(imageKey = header.image)
+            PoemImage(imageKey = header.imageUrl)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)

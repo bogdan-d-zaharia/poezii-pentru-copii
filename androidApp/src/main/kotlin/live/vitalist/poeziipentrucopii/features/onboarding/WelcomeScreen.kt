@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import live.vitalist.poeziipentrucopii.R
-import live.vitalist.poeziipentrucopii.features.poems.data.PoemImages
 import live.vitalist.poeziipentrucopii.features.poems.presentation.PoemImage
 import live.vitalist.poeziipentrucopii.ui.theme.AppColors
 
@@ -152,7 +151,7 @@ private fun MiniPoemDemo(modifier: Modifier = Modifier) {
             .background(AppColors.DarkSurfaceContainerLow),
     ) {
         PoemImage(
-            imageKey = PoemImages.CHILDREN_IN_WINTER_COATS,
+            imageKey = "winter",
             modifier = Modifier.alpha(0.45f),
         )
         Box(

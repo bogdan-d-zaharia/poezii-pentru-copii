@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -43,20 +44,16 @@ fun HomeScreen(
     onPoemTap: (PoemHeader) -> Unit,
     onAudioGuideTap: () -> Unit = {},
 ) {
-    val sectionIds = remember(repository) { repository.sectionsOrder }
+    LaunchedEffect(repository) {
+        runCatching { repository.refreshSections() }
+    }
+
+    val sections by repository.sections.collectAsState()
     val favoriteSection by repository.favoriteSection.collectAsState(
-        initial = Section(title = "", poems = emptyList()),
+        initial = Section(sectionId = "favorites", title = "", poems = emptyList()),
     )
 
-    val verseCountFor: (String) -> Int = remember(repository) {
-        { poemId ->
-            runCatching {
-                repository.getContent(poemId).poem
-                    .lines()
-                    .count { it.isNotBlank() }
-            }.getOrDefault(0)
-        }
-    }
+    val verseCountFor: (String) -> Int = remember { { 0 } }
 
     Column(
         modifier = Modifier
@@ -100,7 +97,7 @@ fun HomeScreen(
             }
         }
 
-        if (sectionIds.isEmpty()) {
+        if (sections.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
@@ -129,10 +126,9 @@ fun HomeScreen(
                 )
             }
             items(
-                items = sectionIds,
-                key = { it },
-            ) { sectionId ->
-                val section = remember(sectionId) { repository.getSection(sectionId) }
+                items = sections,
+                key = { it.sectionId },
+            ) { section ->
                 PoemSection(
                     section = section,
                     verseCountFor = verseCountFor,
