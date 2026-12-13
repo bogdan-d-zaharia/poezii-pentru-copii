@@ -76,3 +76,21 @@ docker compose exec -T api python scripts/ingest.py /tmp/content/poems
 - `GET /poems?q=...&lang=ro` — list or search poem headers (`title`, `author`, `description`)
 - `GET /poems/sync?lang=ro` — lightweight `{poem_key, version}` list for offline cache sync
 - `GET /poems/{poem_key}` — full poem text, signed background URL, and voice list with signed audio URLs + `verse_end_ms`
+
+## Production Deployment (VPS + Host Nginx + SSL)
+
+1. Install Docker (`curl -fsSL https://get.docker.com | sh`) and clone the repository onto your VPS.
+2. Create `server/.env` from `.env.example` with a strong `POSTGRES_PASSWORD` (matching `DATABASE_URL`) and AWS credentials.
+3. Build and start the production stack (`postgres` private, `api` bound to `127.0.0.1:8000`) and run migrations:
+   ```bash
+   cd server
+   docker compose -f docker-compose.prod.yml up -d --build
+   docker compose -f docker-compose.prod.yml exec -T api alembic upgrade head
+   ```
+4. Configure the host Nginx reverse proxy and issue a Let's Encrypt SSL certificate:
+   ```bash
+   sudo cp nginx/poezii.conf /etc/nginx/sites-available/poezii
+   sudo ln -s /etc/nginx/sites-available/poezii /etc/nginx/sites-enabled/poezii
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot --nginx -d poezii-pentru-copii.duckdns.org
+   ```
