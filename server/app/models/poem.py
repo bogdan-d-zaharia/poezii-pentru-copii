@@ -56,6 +56,7 @@ class PoemContent(Base):
         ForeignKey("poem_headers.id", ondelete="CASCADE"), unique=True
     )
     poem: Mapped[str] = mapped_column(Text)
+    background_image: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
     header: Mapped["PoemHeader"] = relationship(back_populates="content")
 
