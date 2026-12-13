@@ -1,0 +1,12 @@
+[project]
+name = "poezii-server"
+version = "0.1.0"
+description = "Backend API for Poezii Pentru Copii"
+requires-python = ">=3.10"
+dependencies = [
+    "boto3>=1.35.0",
+    "fastapi>=0.115.0",
+    "pydantic-settings>=2.6.0",
+    "python-dotenv>=1.0.1",
+    "uvicorn[standard]>=0.32.0",
+]
