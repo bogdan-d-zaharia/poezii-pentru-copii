@@ -1,0 +1,19 @@
+{
+  "section_key": "summer_and_autumn",
+  "section_title": "Vara și toamna",
+  "section_order": 4,
+  "poem_key": "prima_zi_de_vara",
+  "title": "Prima zi de vară",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "Vara a venit,\nȘtii c-o iubesc,\nTotul e-nflorit,\nPăsări ciripesc!\n\nPomii verzi ne cheamă\nLa umbră să stăm,\nCăci, de bună seamă,\nVrem să ne jucăm!\n\nIarba ne îmbie\nSă ne tolănim;\nTrebuie să știi\nCe mult o-ndrăgim!\n\nA venit iară\nPrima zi de vară,\nEste ziua lor,\nA copiilor!",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

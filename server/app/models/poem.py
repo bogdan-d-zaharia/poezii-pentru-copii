@@ -31,6 +31,7 @@ class PoemHeader(Base):
     author: Mapped[str | None] = mapped_column(String(150), nullable=True)
     source: Mapped[str | None] = mapped_column(String(250), nullable=True)
     image: Mapped[str | None] = mapped_column(String(250), nullable=True)
+    image_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     language: Mapped[str] = mapped_column(String(10), default="ro")
     version: Mapped[int] = mapped_column(Integer, default=1)
 
@@ -57,6 +58,7 @@ class PoemContent(Base):
     )
     poem: Mapped[str] = mapped_column(Text)
     background_image: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    background_image_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     header: Mapped["PoemHeader"] = relationship(back_populates="content")
 

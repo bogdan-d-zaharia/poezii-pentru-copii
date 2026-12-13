@@ -1,0 +1,19 @@
+{
+  "section_key": "christmas_traditions",
+  "section_title": "Tradiții de Crăciun",
+  "section_order": 1,
+  "poem_key": "noi_umblam_cu_colindatul",
+  "title": "Noi umblăm cu colindatul",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "Noi umblăm cu colindatul\nȘi răsună în tot satul\nUrarea de sănătate\nȘi cu mese îmbelșugate.\n\nNoi umblăm din casă-n casă\nȘi de ger nici nu ne pasă\nȘi urăm cu voie bună,\nC-așa-i datina străbună.",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

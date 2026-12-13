@@ -1,0 +1,24 @@
+{
+  "section_key": "winter_and_christmas",
+  "section_title": "Iarna și Crăciunul",
+  "section_order": 0,
+  "poem_key": "iarna",
+  "title": "Iarna",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "Totu-i alb în jur cât vezi,\nNoi podoabe pomii-ncarcă\nȘi vibrează sub zăpezi\nSatele-adormite parcă.\n\nDoamna Iarnă-n goană trece\nÎn călești de vijelii,\nSe turtesc pe geamul rece\nNasuri cârne și hazlii.\n\nDin zăpada albă, moale\nFacem omul de zăpadă\nȘi ghețușul ne îmbie:\n- Hai, copii, e iarnă-afară!",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": [2050, 4070, 5830, 7880, 10220, 11790, 13540, 15830, 18380, 20060, 21800, 24100]
+    },
+    {
+      "voice_id": "adam",
+      "file": "adam.mp3",
+      "verse_end_ms": [2240, 4180, 6060, 7920, 10390, 12080, 14100, 16170, 18540, 20250, 21920, 24250]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "section_key": "faith_and_religion",
+  "section_title": "Credință și religie",
+  "section_order": 2,
+  "poem_key": "rugaciune",
+  "title": "Rugăciune",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "Mă rog mereu de sănătate\nPentru ai mei, s-avem de toate,\nS-avem mereu liniște-n casă\nȘi tot ce trebuie pe masă.\n\nVoi învăța, voi crește bine,\nVoi crede-ntotdeauna-n Tine!",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "section_key": "mother_and_family",
+  "section_title": "Mama și familia",
+  "section_order": 5,
+  "poem_key": "trandafirul",
+  "title": "Trandafirul",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "Sunt cel mai frumos din lume,\nTrandafir e al meu nume,\nStrălucesc în vii culori,\nSunt mai mare peste flori.\n\nSărut mâna, mamă dragă,\nUite, ți-am adus o floare.\nUn cadou mai scump n-am cumpărat,\nCând voi fi un pic mai mare.\n\nFața ta e înflorită\nCa floarea din mânuța mea.\nSărut mâna, mamă dragă,\nLa mulți ani de ziua ta!",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

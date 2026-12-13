@@ -1,0 +1,19 @@
+{
+  "section_key": "school_and_kindergarten",
+  "section_title": "Școala și grădinița",
+  "section_order": 6,
+  "poem_key": "gradinita",
+  "title": "Grădinița",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "Grădinița e frumoasă,\nVin aici mulți copii,\nEa este a doua casă,\nCare zi de zi,\nNe așteaptă colo-n prag\nCa să învățăm\nTot ce-i dulce și cu drag,\nMulte să aflăm.\n\nDespre-o vulpe și un urs,\nDespre pomi și flori,\nȘtiu că soarele-a apus\nȘi răsare-n zori.\n\nDar la grupa mijlocie,\nVă mai amintiți copii?\nCe mai zarvă, veselie,\nFăceam numai nebunii!\n\nÎnsă anii au trecut,\nAm ajuns la grupa mare,\nNe mirăm cât am crescut\nȘi deștepți, așa se pare!\n\nPe caiete liniat\nScriem bine și frumos,\nLinii drepte și buclate,\nCa un roi și de folos.",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

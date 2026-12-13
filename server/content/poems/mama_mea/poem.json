@@ -1,0 +1,19 @@
+{
+  "section_key": "mother_and_family",
+  "section_title": "Mama și familia",
+  "section_order": 5,
+  "poem_key": "mama_mea",
+  "title": "Mama mea",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "Sub fereastra casei mele\nVin și trec atâția pași,\nDar eu știu când trece mama,\nMersul ei e mai gingaș.\n\nGlasul ei răsună dulce,\nEu un cântec îl socot,\nCând mă strânge mama-n brațe,\nEu mă fac micuț de tot.\n\nCerul e senin, dar parcă-i\nFloare de nu-mă-uita,\nPrimăvara-i mai gingașă\nCând zâmbești, mama mea.",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

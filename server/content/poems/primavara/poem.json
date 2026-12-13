@@ -1,0 +1,19 @@
+{
+  "section_key": "spring_and_easter",
+  "section_title": "Primăvara și Paștele",
+  "section_order": 3,
+  "poem_key": "primavara",
+  "title": "Primăvara",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "A trecut iarna geroasă,\nCâmpul iată-l înverzit,\nRândunica cea voioasă\nLa noi iarăși a sosit!\n\nDintr-o creangă-n alta zboară,\nSturzul galben aurit.\nSalutare, primăvară,\nTimp frumos, bine-ai venit!\n\nTurturelele se-ngână,\nMii de fluturi vezi zburând\nȘi pe harnica albină\nDin flori miere adunând.\n\nCântă cucu-n dumbrăvioară,\nÎn copacul înflorit.\nSalutare, primăvară,\nTimp frumos, bine-ai venit!",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

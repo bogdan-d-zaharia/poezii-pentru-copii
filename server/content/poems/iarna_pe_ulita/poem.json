@@ -1,0 +1,19 @@
+{
+  "section_key": "winter_and_christmas",
+  "section_title": "Iarna și Crăciunul",
+  "section_order": 0,
+  "poem_key": "iarna_pe_ulita",
+  "title": "Iarna pe uliță",
+  "author": "George Coșbuc",
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "A-nceput de ieri să cadă\nCâte-un fulg, acum a stat,\nNorii s-au mai răzbunat\nSpre apus, dar stau grămadă\nPeste sat.\n\nNu e soare, dar e bine,\nȘi pe râu e numai fum.\nVântu-i liniștit acum,\nDar năvalnic vuiet vine\nDe pe drum.\n\nSunt copii. Cu multe sănii,\nDe pe coastă vin țipând\nȘi se-mping și sar râzând;\nPrin zăpadă fac mătănii;\nVrând-nevrând.",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

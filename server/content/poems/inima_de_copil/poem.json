@@ -1,0 +1,19 @@
+{
+  "section_key": "children_and_everyday_life",
+  "section_title": "Copiii și viața de zi cu zi",
+  "section_order": 7,
+  "poem_key": "inima_de_copil",
+  "title": "Inimă de copil",
+  "author": "Tudor Arghezi",
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "La cotețul lui dulău\nPaznic bun și câine rău,\nVrăbiile se adună\nSă prânzească împreună.\n\nZgribulite în pom cu rod\nS-au oprit deocamdată,\nTroscă, mac și păsat,\nȘi dulău a și lătrat.\n\nVoi ați văzut cum știe\nCă a pus boabă-n vie\nȘi au vrăjitorii toți\nMămăligă pentru hoți.",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

@@ -38,37 +38,46 @@ def upsert_section(db: Session, data: dict) -> Section | None:
     return section
 
 
-def maybe_upload_image(poem_dir: Path, poem_key: str, filename: str | None) -> str | None:
-    """Upload a local image file to S3 if present, otherwise return None."""
-    if not filename:
-        return None
-    local_path = poem_dir / filename
+def sync_media_file(
+    local_path: Path, s3_key: str, current_sha256: str | None
+) -> tuple[str, int, bool]:
+    """Upload local_path to s3_key only if its SHA-256 differs from current_sha256."""
     if not local_path.is_file():
-        raise FileNotFoundError(f"Missing image file: {local_path}")
-    s3_key = f"images/{poem_key}/{local_path.name}"
+        raise FileNotFoundError(f"Missing media file: {local_path}")
+    digest = file_sha256(local_path)
+    size_bytes = local_path.stat().st_size
+    if current_sha256 == digest:
+        print(f"  [skip S3] {s3_key} unchanged")
+        return digest, size_bytes, False
     upload_file(local_path, s3_key)
-    return s3_key
+    print(f"  [upload]  {s3_key} ({size_bytes} bytes)")
+    return digest, size_bytes, True
+
+
+def maybe_upload_image(
+    poem_dir: Path, poem_key: str, filename: str | None, current_sha256: str | None
+) -> tuple[str | None, str | None, bool]:
+    """Sync a local image file to S3 if present and changed."""
+    if not filename:
+        return None, current_sha256, False
+    local_path = poem_dir / filename
+    s3_key = f"images/{poem_key}/{local_path.name}"
+    digest, _, uploaded = sync_media_file(local_path, s3_key, current_sha256)
+    return s3_key, digest, uploaded
 
 
 def upsert_audio(db: Session, header: PoemHeader, poem_dir: Path, item: dict) -> bool:
-    """Upload audio if SHA-256 changed and upsert PoemAudio; return True if updated."""
+    """Sync audio to S3 if SHA-256 changed and upsert PoemAudio; return True if updated."""
     local_path = poem_dir / item["file"]
-    if not local_path.is_file():
-        raise FileNotFoundError(f"Missing audio file: {local_path}")
-
-    digest = file_sha256(local_path)
-    size_bytes = local_path.stat().st_size
     voice_id = item.get("voice_id", "default")
     s3_key = f"audio/{header.poem_key}/{voice_id}{local_path.suffix}"
+    verse_end_ms = item.get("verse_end_ms")
 
     audio = db.query(PoemAudio).filter_by(header_id=header.id, voice_id=voice_id).first()
-    if audio and audio.sha256 == digest:
-        audio.verse_end_ms = item.get("verse_end_ms")
-        print(f"  [skip S3] {header.poem_key}/{voice_id} unchanged")
-        return False
-
-    upload_file(local_path, s3_key)
-    print(f"  [upload]  {s3_key} ({size_bytes} bytes)")
+    digest, size_bytes, uploaded = sync_media_file(
+        local_path, s3_key, audio.sha256 if audio else None
+    )
+    timestamps_changed = audio is not None and audio.verse_end_ms != verse_end_ms
 
     if not audio:
         audio = PoemAudio(header_id=header.id, voice_id=voice_id)
@@ -77,8 +86,8 @@ def upsert_audio(db: Session, header: PoemHeader, poem_dir: Path, item: dict) ->
     audio.s3_key = s3_key
     audio.sha256 = digest
     audio.size_bytes = size_bytes
-    audio.verse_end_ms = item.get("verse_end_ms")
-    return True
+    audio.verse_end_ms = verse_end_ms
+    return uploaded or timestamps_changed
 
 
 def ingest_poem(db: Session, poem_dir: Path) -> None:
@@ -95,31 +104,64 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
         header = PoemHeader(poem_key=poem_key, title=data["title"])
         db.add(header)
 
-    cover_s3_key = maybe_upload_image(poem_dir, poem_key, data.get("cover_file"))
-    bg_s3_key = maybe_upload_image(poem_dir, poem_key, data.get("background_file"))
+    cover_s3_key, cover_sha256, cover_changed = maybe_upload_image(
+        poem_dir, poem_key, data.get("cover_file"), header.image_sha256
+    )
 
-    header.section_id = section.id if section else None
+    next_section_id = section.id if section else None
+    next_language = data.get("language", "ro")
+    header_changed = (
+        header.section_id != next_section_id
+        or header.title != data["title"]
+        or header.description != data.get("description")
+        or header.author != data.get("author")
+        or header.source != data.get("source")
+        or header.language != next_language
+        or cover_changed
+    )
+
+    header.section_id = next_section_id
     header.title = data["title"]
     header.description = data.get("description")
     header.author = data.get("author")
     header.source = data.get("source")
     if cover_s3_key:
         header.image = cover_s3_key
-    header.language = data.get("language", "ro")
+        header.image_sha256 = cover_sha256
+    header.language = next_language
     db.flush()
 
     content = db.query(PoemContent).filter_by(header_id=header.id).first()
+    bg_s3_key, bg_sha256, bg_changed = maybe_upload_image(
+        poem_dir,
+        poem_key,
+        data.get("background_file"),
+        content.background_image_sha256 if content else None,
+    )
+    content_changed = content is None or content.poem != data["poem"] or bg_changed
     if not content:
         content = PoemContent(header_id=header.id, poem=data["poem"])
         db.add(content)
     content.poem = data["poem"]
     if bg_s3_key:
         content.background_image = bg_s3_key
+        content.background_image_sha256 = bg_sha256
 
-    audio_changed = any(
-        upsert_audio(db, header, poem_dir, item) for item in data.get("audios", [])
+    audio_items = data.get("audios", [])
+    audio_results = [upsert_audio(db, header, poem_dir, item) for item in audio_items]
+
+    expected_voices = {item.get("voice_id", "default") for item in audio_items}
+    stale_audios = (
+        db.query(PoemAudio)
+        .filter(PoemAudio.header_id == header.id, PoemAudio.voice_id.notin_(expected_voices))
+        .all()
     )
-    if not is_new and (audio_changed or cover_s3_key or bg_s3_key):
+    for stale in stale_audios:
+        db.delete(stale)
+
+    if not is_new and (
+        header_changed or content_changed or any(audio_results) or bool(stale_audios)
+    ):
         header.version += 1
 
     db.commit()

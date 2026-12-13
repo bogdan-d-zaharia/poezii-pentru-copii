@@ -1,0 +1,19 @@
+{
+  "section_key": "spring_and_easter",
+  "section_title": "Primăvara și Paștele",
+  "section_order": 3,
+  "poem_key": "greierasul",
+  "title": "Greierașul",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "Cri! Cri! Cri!\nEu am ghicit:\nPrimăvara a sosit!\n\nCri! Cri! Cri!\nCe bine-mi pare\nCă-i frumos, e cald și soare!\nSă-mi strunesc chitara mea,\nCa să cânt voios cu ea.\nSă m-alint în iarba deasă\nȘi să am mâncare-aleasă.\nSă sorb roua florilor,\nFlorilor, surorilor.\n\nLasă lucrul, hai la joc,\nS-avem vară cu noroc!",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

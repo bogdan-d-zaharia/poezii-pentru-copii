@@ -1,0 +1,19 @@
+{
+  "section_key": "animals_and_nature",
+  "section_title": "Animale și natură",
+  "section_order": 8,
+  "poem_key": "iedul_cel_mic",
+  "title": "Iedul cel mic",
+  "author": null,
+  "description": null,
+  "source": null,
+  "language": "ro",
+  "poem": "Eu sunt cel ce-a ascultat\nȘi-n cuptor m-am furișat,\nIar pe lup eu l-am trișat.\n\nCând mama a venit,\nIute-n brațe i-am sărit\nȘi pe dat' i-am povestit\nCum lupul ne-a păcălit.",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": null
+    }
+  ]
+}

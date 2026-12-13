@@ -1,0 +1,78 @@
+# Poezii Pentru Copii — Backend API
+
+Backend service built with **FastAPI**, **PostgreSQL**, **SQLAlchemy 2.0 + Alembic**, **AWS S3 (`boto3`)**, and **Docker Compose**.
+
+## Architecture
+
+- **PostgreSQL** stores sections (`sections`), poem cover metadata (`poem_headers`), poem text (`poem_contents`), and per-voice audio metadata + verse timestamps (`poem_audios`).
+- **AWS S3** (private bucket) stores audio recordings (`audio/<poem_key>/<voice_id>.mp3`) and images (`images/<poem_key>/...`).
+- **FastAPI** serves metadata and generates short-lived **Presigned URLs** so the mobile app downloads media directly from S3 and caches it locally by `version`.
+
+## Local Setup
+
+1. Copy the environment template and fill in your AWS S3 credentials and bucket name:
+   ```powershell
+   cp .env.example .env
+   ```
+2. Start PostgreSQL and the API:
+   ```powershell
+   docker compose up -d --build
+   ```
+3. Run database migrations:
+   ```powershell
+   docker compose exec -T api alembic upgrade head
+   ```
+4. Open Swagger UI at `http://localhost:8000/docs` or check `GET http://localhost:8000/health`.
+
+## Adding or Updating Poems
+
+Each poem lives in `content/poems/<poem_key>/` with a `poem.json` manifest (tracked in Git) and local media files (ignored in `.gitignore`, stored in S3):
+
+```text
+content/poems/iarna/
+├── poem.json
+├── antonia.mp3
+└── adam.mp3
+```
+
+Minimal `poem.json` example:
+
+```json
+{
+  "section_key": "winter_and_christmas",
+  "section_title": "Iarna și Crăciunul",
+  "section_order": 0,
+  "poem_key": "iarna",
+  "title": "Iarna",
+  "author": null,
+  "cover_file": "cover.webp",
+  "background_file": "bg.webp",
+  "language": "ro",
+  "poem": "Vers 1\nVers 2",
+  "audios": [
+    {
+      "voice_id": "antonia",
+      "file": "antonia.mp3",
+      "verse_end_ms": [2050, 4070]
+    }
+  ]
+}
+```
+
+Ingest all poems (or a single poem folder) into S3 and PostgreSQL:
+
+```powershell
+docker compose cp content api:/tmp/content
+docker compose exec -T api python scripts/ingest.py /tmp/content/poems
+```
+
+- Unchanged audio files (same SHA-256) are skipped on S3 upload.
+- Any change to metadata, text, audio, `verse_end_ms`, or voice list automatically increments `poem_headers.version`.
+
+## API Endpoints
+
+- `GET /health` — liveness check
+- `GET /sections?lang=ro` — ordered sections with poem headers
+- `GET /poems?q=...&lang=ro` — list or search poem headers (`title`, `author`, `description`)
+- `GET /poems/sync?lang=ro` — lightweight `{poem_key, version}` list for offline cache sync
+- `GET /poems/{poem_key}` — full poem text, signed background URL, and voice list with signed audio URLs + `verse_end_ms`
