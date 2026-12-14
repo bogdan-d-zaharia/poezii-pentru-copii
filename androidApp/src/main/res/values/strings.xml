@@ -38,7 +38,10 @@
     <string name="add_to_favorites">Adaugă la favorite</string>
     <string name="remove_from_favorites">Elimină din favorite</string>
     <string name="favorites_save_error">Favoritele nu au putut fi salvate.</string>
+    <string name="mic_permission_required">Avem nevoie de acces la microfon ca să te ascultăm.</string>
+    <string name="mic_try_again">Mai încearcă o dată, te rog!</string>
     <string name="back">Înapoi</string>
     <string name="routing_error_title">Pagină inexistentă</string>
     <string name="routing_error_action">Înapoi acasă</string>
+    <string name="speech_unavailable">Recunoașterea vocală nu este disponibilă pe acest dispozitiv.</string>
 </resources>

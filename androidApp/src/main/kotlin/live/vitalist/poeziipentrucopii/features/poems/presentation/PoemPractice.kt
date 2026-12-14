@@ -1,5 +1,9 @@
 package live.vitalist.poeziipentrucopii.features.poems.presentation
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,11 +29,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import live.vitalist.poeziipentrucopii.R
+import live.vitalist.poeziipentrucopii.core.speech.data.AndroidSpeechInput
+import live.vitalist.poeziipentrucopii.core.speech.domain.SpeechResult
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemDetail
 import live.vitalist.poeziipentrucopii.features.poems.domain.VerseState
 import live.vitalist.poeziipentrucopii.features.poems.presentation.widgets.PracticeHeader
@@ -44,31 +51,37 @@ internal fun PoemPractice(
     onFavorite: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val speech = remember(context) { AndroidSpeechInput(context) }
     val verses = remember(detail) { detail.content.poem.lines().map(String::trim).filter(String::isNotEmpty) }
     var index by remember { mutableIntStateOf(0) }
     var listening by remember { mutableStateOf(false) }
-    var playing by remember { mutableStateOf(false) }
-    var replay by remember { mutableIntStateOf(0) }
-    LaunchedEffect(index, replay, listening) {
-        if (index >= verses.size || listening) return@LaunchedEffect
-        playing = true
-        delay(500L + 360L * verses[index].split(" ").size)
-        playing = false
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        listening = granted
+        if (!granted) scope.launch { snackbar.showSnackbar(context.getString(R.string.mic_permission_required)) }
     }
     val start = {
-        scope.launch {
-            playing = false
+        if (index >= verses.size) index = 0
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             listening = true
-            delay(1100)
-            listening = false
-            index = (index + 1).coerceAtMost(verses.size)
+        } else permission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    LaunchedEffect(listening, index) {
+        if (!listening || index >= verses.size) return@LaunchedEffect
+        val result = speech.listen("ro-RO", { candidates ->
+            candidates.any { it.trim().equals(verses[index], ignoreCase = true) }
+        }) {}
+        listening = false
+        if (result == SpeechResult.MATCH) {
+            index++
+            return@LaunchedEffect
         }
-        Unit
+        val error = if (result == SpeechResult.UNAVAILABLE) R.string.speech_unavailable else R.string.mic_try_again
+        snackbar.showSnackbar(context.getString(error))
     }
     val hint = when {
         listening -> R.string.hint_listening_mic
-        playing -> R.string.hint_listening_verse
         index >= verses.size -> R.string.hint_stanza_done
         else -> R.string.hint_speak_verse
     }
@@ -122,9 +135,9 @@ internal fun PoemPractice(
                 }
                 PoemPracticeDock(
                     hintText = stringResource(hint),
-                    isSpeaking = playing,
+                    isSpeaking = false,
                     isListening = listening,
-                    onRepeat = { if (index >= verses.size) index = 0 else replay++ },
+                    onRepeat = start,
                     onMicClick = start,
                 )
             }
