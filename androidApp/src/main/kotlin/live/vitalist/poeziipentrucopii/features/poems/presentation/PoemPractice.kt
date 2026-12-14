@@ -38,6 +38,7 @@ import live.vitalist.poeziipentrucopii.R
 import live.vitalist.poeziipentrucopii.core.speech.data.AndroidSpeechInput
 import live.vitalist.poeziipentrucopii.core.speech.domain.SpeechResult
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemDetail
+import live.vitalist.poeziipentrucopii.features.poems.domain.VerseMatcher
 import live.vitalist.poeziipentrucopii.features.poems.domain.VerseState
 import live.vitalist.poeziipentrucopii.features.poems.presentation.widgets.PracticeHeader
 import live.vitalist.poeziipentrucopii.features.poems.presentation.widgets.VerseText
@@ -69,9 +70,8 @@ internal fun PoemPractice(
     }
     LaunchedEffect(listening, index) {
         if (!listening || index >= verses.size) return@LaunchedEffect
-        val result = speech.listen("ro-RO", { candidates ->
-            candidates.any { it.trim().equals(verses[index], ignoreCase = true) }
-        }) {}
+        val matcher = VerseMatcher(verses[index])
+        val result = speech.listen("ro-RO", matcher::matches) {}
         listening = false
         if (result == SpeechResult.MATCH) {
             index++
