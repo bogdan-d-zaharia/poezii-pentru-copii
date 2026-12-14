@@ -37,19 +37,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import live.vitalist.poeziipentrucopii.R
 import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemDetail
+import live.vitalist.poeziipentrucopii.features.poems.domain.VerseState
+import live.vitalist.poeziipentrucopii.features.poems.presentation.widgets.VerseText
 import live.vitalist.poeziipentrucopii.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,7 +90,6 @@ fun PoemScreen(
         content.poem.lines().map { it.trim() }.filter { it.isNotEmpty() }
     }
     var activeIndex by remember(poemId) { mutableIntStateOf(0) }
-    var highlightedWordCount by remember(poemId) { mutableIntStateOf(0) }
     var playTrigger by remember(poemId) { mutableIntStateOf(0) }
     var isSpeaking by remember(poemId) { mutableStateOf(false) }
     var isListening by remember(poemId) { mutableStateOf(false) }
@@ -109,14 +106,8 @@ fun PoemScreen(
             return@LaunchedEffect
         }
         val wordsCount = verses[activeIndex].split(" ").size
-        highlightedWordCount = 0
         isSpeaking = true
-        delay(220)
-        for (w in 1..wordsCount) {
-            highlightedWordCount = w
-            delay(360)
-        }
-        delay(280)
+        delay(500L + 360L * wordsCount)
         isSpeaking = false
     }
 
@@ -238,9 +229,11 @@ fun PoemScreen(
                         verses.forEachIndexed { idx, line ->
                             VerseText(
                                 line = line,
-                                index = idx,
-                                activeIndex = activeIndex,
-                                highlightedWordCount = highlightedWordCount,
+                                state = when {
+                                    idx < activeIndex -> VerseState.READ
+                                    idx == activeIndex -> VerseState.ACTIVE
+                                    else -> VerseState.UNREAD
+                                },
                             )
                         }
                     }
@@ -272,52 +265,6 @@ fun PoemScreen(
             }
         }
     }
-}
-
-@Composable
-private fun VerseText(
-    line: String,
-    index: Int,
-    activeIndex: Int,
-    highlightedWordCount: Int,
-) {
-    val baseStyle = MaterialTheme.typography.bodyLarge
-    if (index < activeIndex) {
-        Text(
-            text = line,
-            style = baseStyle,
-            color = AppColors.VerseRead,
-            textAlign = TextAlign.Center,
-        )
-        return
-    }
-    if (index > activeIndex) {
-        Text(
-            text = line,
-            style = baseStyle,
-            color = AppColors.VerseUnread,
-            textAlign = TextAlign.Center,
-        )
-        return
-    }
-    val words = line.split(" ")
-    val annotated = buildAnnotatedString {
-        words.forEachIndexed { wIdx, word ->
-            val isLit = wIdx < highlightedWordCount
-            val style = SpanStyle(
-                color = if (isLit) AppColors.VerseActive else AppColors.VerseUnread,
-                shadow = if (isLit) Shadow(AppColors.Accent.copy(alpha = 0.55f), blurRadius = 18f) else null,
-            )
-            withStyle(style) {
-                append(if (wIdx < words.lastIndex) "$word " else word)
-            }
-        }
-    }
-    Text(
-        text = annotated,
-        style = baseStyle,
-        textAlign = TextAlign.Center,
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
