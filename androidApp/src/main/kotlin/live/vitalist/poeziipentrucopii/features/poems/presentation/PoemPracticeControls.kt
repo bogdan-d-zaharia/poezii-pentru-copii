@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -30,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import live.vitalist.poeziipentrucopii.R
+import live.vitalist.poeziipentrucopii.features.poems.presentation.widgets.VerseCountSelector
 import live.vitalist.poeziipentrucopii.ui.theme.AppColors
 
 @Composable
@@ -65,6 +65,8 @@ fun PoemPracticeDock(
     hintText: String,
     isSpeaking: Boolean,
     isListening: Boolean,
+    selectedVerseCount: Int,
+    onSelectVerseCount: (Int) -> Unit,
     onRepeat: () -> Unit,
     onMicClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -121,7 +123,6 @@ fun PoemPracticeDock(
             ) {
                 IconButton(
                     onClick = onRepeat,
-                    enabled = !isListening,
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
@@ -158,7 +159,10 @@ fun PoemPracticeDock(
                 }
             }
 
-            Spacer(modifier = Modifier.size(56.dp))
+            VerseCountSelector(
+                selectedCount = selectedVerseCount,
+                onSelectCount = onSelectVerseCount,
+            )
         }
     }
 }

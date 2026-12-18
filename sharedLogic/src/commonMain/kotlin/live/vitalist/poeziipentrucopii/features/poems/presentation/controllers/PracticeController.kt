@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import live.vitalist.poeziipentrucopii.core.speech.domain.SpeechInput
 import live.vitalist.poeziipentrucopii.core.speech.domain.SpeechResult
+import live.vitalist.poeziipentrucopii.features.poems.domain.buildVerseGroups
 import live.vitalist.poeziipentrucopii.features.poems.domain.VerseMatcher
 
 class PracticeController(
@@ -28,6 +29,9 @@ class PracticeController(
     fun replay() = start(current.value.replay())
     fun listen() = start(current.value.replay())
     fun step(delta: Int) = start(current.value.moveTo(current.value.index + delta))
+    fun select(size: Int) {
+        if (size != current.value.groupSize) start(current.value.select(size))
+    }
 
     fun stop() {
         session?.cancel()
@@ -51,7 +55,8 @@ class PracticeController(
     }
 
     private suspend fun practice(initial: PracticeState) {
-        val matchers = verses.map(::VerseMatcher)
+        val groups = buildVerseGroups(verses, initial.groupSize)
+        val matchers = groups.map { VerseMatcher(it.text) }
         var position = initial
 
         var previousAttempts = ""
