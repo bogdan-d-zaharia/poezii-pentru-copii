@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import live.vitalist.poeziipentrucopii.core.routing.AppRouter
 import live.vitalist.poeziipentrucopii.core.storage.AndroidFileHandler
+import live.vitalist.poeziipentrucopii.features.poems.data.PoemApiClient
 import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
 import live.vitalist.poeziipentrucopii.ui.theme.PoeziiTheme
 
@@ -22,7 +23,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val repository = remember {
-                PoemRepository(AndroidFileHandler(filesDir))
+                PoemRepository(
+                    fileHandler = AndroidFileHandler(filesDir),
+                    apiClient = PoemApiClient(baseUrl = BuildConfig.API_BASE_URL),
+                )
             }
             LaunchedEffect(repository) {
                 repository.loadFavorites()
