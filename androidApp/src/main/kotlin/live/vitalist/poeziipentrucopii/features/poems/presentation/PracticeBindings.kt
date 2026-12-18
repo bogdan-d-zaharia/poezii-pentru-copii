@@ -1,0 +1,60 @@
+package live.vitalist.poeziipentrucopii.features.poems.presentation
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
+import live.vitalist.poeziipentrucopii.R
+import live.vitalist.poeziipentrucopii.core.speech.data.AndroidSpeechInput
+import live.vitalist.poeziipentrucopii.core.speech.domain.SpeechResult
+import live.vitalist.poeziipentrucopii.features.poems.presentation.controllers.PracticeController
+
+private fun Context.canRecord() =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+@Composable
+internal fun rememberPracticeController(
+    poem: String,
+    snackbar: SnackbarHostState,
+): PracticeController {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val controller = remember(poem, context) {
+        PracticeController(
+            scope = scope,
+            verses = poem.lines().map(String::trim).filter(String::isNotEmpty),
+            speech = AndroidSpeechInput(context),
+            canListen = context::canRecord,
+            onError = { result ->
+                val message = when (result) {
+                    SpeechResult.UNAVAILABLE -> R.string.speech_unavailable
+                    else -> R.string.mic_try_again
+                }
+                scope.launch { snackbar.showSnackbar(context.getString(message)) }
+            },
+        )
+    }
+    return controller
+}
+
+@Composable
+internal fun rememberMicAction(controller: PracticeController, snackbar: SnackbarHostState): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) controller.listen()
+        else scope.launch { snackbar.showSnackbar(context.getString(R.string.mic_permission_required)) }
+    }
+    return {
+        if (context.canRecord()) controller.listen()
+        else launcher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+}
