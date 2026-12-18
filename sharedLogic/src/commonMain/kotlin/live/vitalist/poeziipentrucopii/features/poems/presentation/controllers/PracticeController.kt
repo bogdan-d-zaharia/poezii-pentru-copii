@@ -19,6 +19,7 @@ class PracticeController(
     private val speech: SpeechInput,
     private val canListen: () -> Boolean,
     private val onError: (SpeechResult) -> Unit,
+    private val onHeard: ((Int, String) -> Unit)?,
 ) {
     private val current = MutableStateFlow(PracticeState(verses.size))
     val state = current.asStateFlow()
@@ -26,6 +27,7 @@ class PracticeController(
 
     fun replay() = start(current.value.replay())
     fun listen() = start(current.value.replay())
+    fun step(delta: Int) = start(current.value.moveTo(current.value.index + delta))
 
     fun stop() {
         session?.cancel()
@@ -52,18 +54,28 @@ class PracticeController(
         val matchers = verses.map(::VerseMatcher)
         var position = initial
 
+        var previousAttempts = ""
         while (!position.finished) {
             val matcher = matchers[position.index]
             if (!canListen()) return
             current.value = position.copy(phase = PracticePhase.LISTENING)
-            val result = speech.listen("ro-RO", matcher::matches) {}
+            var transcript = previousAttempts
+            val result = speech.listen("ro-RO", matcher::matches) { text ->
+                if (onHeard == null || text.isBlank()) return@listen
+                transcript = if (previousAttempts.isEmpty()) text else "$previousAttempts | $text"
+                onHeard(position.index, transcript)
+            }
             currentCoroutineContext().ensureActive()
             when (result) {
                 SpeechResult.MATCH -> {
+                    previousAttempts = ""
                     position = position.advance()
                     current.value = position
                 }
-                SpeechResult.RETRY -> delay(300)
+                SpeechResult.RETRY -> {
+                    previousAttempts = transcript
+                    delay(300)
+                }
                 else -> {
                     current.value = position
                     onError(result)

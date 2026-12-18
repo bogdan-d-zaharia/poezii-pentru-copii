@@ -24,6 +24,7 @@ private fun Context.canRecord() =
 internal fun rememberPracticeController(
     poem: String,
     snackbar: SnackbarHostState,
+    onHeard: ((Int, String) -> Unit)?,
 ): PracticeController {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -40,6 +41,7 @@ internal fun rememberPracticeController(
                 }
                 scope.launch { snackbar.showSnackbar(context.getString(message)) }
             },
+            onHeard = onHeard,
         )
     }
     return controller
