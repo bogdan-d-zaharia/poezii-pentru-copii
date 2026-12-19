@@ -59,7 +59,11 @@ class AndroidSpeechInput(private val context: Context) : SpeechInput {
                 recognizer.startListening(intent)
             }
         } finally {
-            recognizer.destroy()
+            try {
+                recognizer.cancel()
+            } finally {
+                recognizer.destroy()
+            }
         }
     }
 }
