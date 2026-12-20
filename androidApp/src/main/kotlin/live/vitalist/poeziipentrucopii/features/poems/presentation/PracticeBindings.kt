@@ -44,6 +44,7 @@ internal fun rememberPracticeController(
         PracticeController(
             scope = scope,
             verses = poem.lines().map(String::trim).filter(String::isNotEmpty),
+            ends = audio?.verseEndMs.orEmpty(),
             play = playback?.let { it::play },
             speech = AndroidSpeechInput(context),
             canListen = context::canRecord,

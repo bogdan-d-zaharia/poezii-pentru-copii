@@ -9,6 +9,8 @@ class PcmAudio(val samples: FloatArray, val sampleRate: Int, val channels: Int) 
 
     val frames = samples.size / channels
 
+    fun frameAt(ms: Int): Int =
+        ((ms.toLong() * sampleRate + 500) / 1000).coerceIn(0, frames.toLong()).toInt()
 }
 
 fun interface AudioDecoder {

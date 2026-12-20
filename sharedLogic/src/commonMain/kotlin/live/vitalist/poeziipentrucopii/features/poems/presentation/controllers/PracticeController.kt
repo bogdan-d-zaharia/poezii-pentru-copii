@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import live.vitalist.poeziipentrucopii.core.speech.domain.SpeechInput
 import live.vitalist.poeziipentrucopii.core.speech.domain.SpeechResult
+import live.vitalist.poeziipentrucopii.features.poems.domain.AudioInterval
 import live.vitalist.poeziipentrucopii.features.poems.domain.buildVerseGroups
 import live.vitalist.poeziipentrucopii.features.poems.domain.VerseMatcher
 
@@ -21,11 +22,12 @@ enum class PracticeError { PLAYBACK, SPEECH, UNAVAILABLE }
 class PracticeController(
     private val scope: CoroutineScope,
     val verses: List<String>,
+    private val ends: List<Int>,
     private val speech: SpeechInput,
     private val canListen: () -> Boolean,
     private val onError: (PracticeError) -> Unit,
     private val onHeard: ((Int, String) -> Unit)?,
-    private val play: (suspend () -> Unit)? = null,
+    private val play: (suspend (AudioInterval?) -> Unit)? = null,
 ) {
     private val current = MutableStateFlow(PracticeState(verses.size))
     val state = current.asStateFlow()
@@ -63,16 +65,17 @@ class PracticeController(
     }
 
     private suspend fun practice(initial: PracticeState, listenFirst: Boolean) {
-        val groups = buildVerseGroups(verses, initial.groupSize)
+        val groups = buildVerseGroups(verses, ends, initial.groupSize)
         val matchers = groups.map { VerseMatcher(it.text) }
         var position = initial
         var skipPlayback = listenFirst
         var previousAttempts = ""
         while (!position.finished) {
             val matcher = matchers[position.index]
-            if (!skipPlayback && play != null && position.index == 0) {
+            val group = groups[position.index]
+            if (!skipPlayback && play != null && (group.audio != null || position.index == 0)) {
                 current.value = position.copy(phase = PracticePhase.PLAYING)
-                play()
+                play(group.audio)
                 currentCoroutineContext().ensureActive()
                 current.value = position
             }

@@ -1,7 +1,10 @@
 package live.vitalist.poeziipentrucopii.core.audio
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import live.vitalist.poeziipentrucopii.core.audio.data.segment
 import live.vitalist.poeziipentrucopii.core.audio.domain.AudioDecoder
 import live.vitalist.poeziipentrucopii.core.audio.domain.AudioOutput
 import live.vitalist.poeziipentrucopii.core.audio.domain.PcmAudio
@@ -19,9 +22,17 @@ class AudioPlayer(
         original = decoded
     }
 
-    suspend fun play() {
-        val audio = original ?: return
-        output.play(audio)
+    suspend fun playSegment(
+        startMs: Int = 0,
+        endMs: Int? = null,
+        fadeInMs: Int = 5,
+        fadeOutMs: Int = 15,
+    ) {
+        val source = original ?: return
+        val clip = withContext(Dispatchers.Default) {
+            source.segment(startMs, endMs, fadeInMs, fadeOutMs)
+        } ?: return
+        if (original === source) output.play(clip)
     }
 
     fun release() {

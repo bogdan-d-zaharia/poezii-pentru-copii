@@ -4,6 +4,7 @@ import live.vitalist.poeziipentrucopii.core.audio.AudioPlayer
 import live.vitalist.poeziipentrucopii.core.audio.data.AndroidAudioDecoder
 import live.vitalist.poeziipentrucopii.core.audio.data.AndroidAudioOutput
 import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
+import live.vitalist.poeziipentrucopii.features.poems.domain.AudioInterval
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemAudio
 
 internal class VersePlayback(
@@ -16,12 +17,12 @@ internal class VersePlayback(
     )
     private var prepared = false
 
-    suspend fun play() {
+    suspend fun play(interval: AudioInterval?) {
         if (!prepared) {
             player.prepare { repository.downloadAudio(audio) }
             prepared = true
         }
-        player.play()
+        player.playSegment(interval?.startMs ?: 0, interval?.endMs)
     }
 
     fun release() {

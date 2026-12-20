@@ -28,7 +28,7 @@ class PracticeControllerTest {
             }
         }
         val controller = PracticeController(
-            this, listOf("Primul vers", "Următoarea propoziție"),
+            this, listOf("Primul vers", "Următoarea propoziție"), emptyList(),
             input, { true }, { error("Unexpected error") }, { _, _ -> },
         )
         controller.listen()
