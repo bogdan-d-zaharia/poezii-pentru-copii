@@ -13,6 +13,7 @@ data class PoemHeader(
 data class PoemAudio(
     val voiceId: String,
     val audioUrl: String,
+    val sha256: String,
     val verseEndMs: List<Int> = emptyList(),
 )
 

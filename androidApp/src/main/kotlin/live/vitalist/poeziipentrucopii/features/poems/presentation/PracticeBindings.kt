@@ -38,7 +38,7 @@ internal fun rememberPracticeController(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val playback = remember(audio, repository, context) {
-        audio?.let { VersePlayback(it, repository) }
+        audio?.let { VersePlayback(context.cacheDir, it, repository) }
     }
     val controller = remember(poem, playback, context) {
         PracticeController(

@@ -22,3 +22,8 @@ interface AudioOutput {
     suspend fun play(audio: PcmAudio)
     fun stop()
 }
+
+interface PcmCache {
+    suspend fun read(sha256: String): PcmAudio?
+    suspend fun write(sha256: String, audio: PcmAudio)
+}

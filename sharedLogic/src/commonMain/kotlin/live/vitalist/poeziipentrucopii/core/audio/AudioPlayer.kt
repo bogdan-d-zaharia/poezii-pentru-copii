@@ -8,16 +8,20 @@ import live.vitalist.poeziipentrucopii.core.audio.data.segment
 import live.vitalist.poeziipentrucopii.core.audio.domain.AudioDecoder
 import live.vitalist.poeziipentrucopii.core.audio.domain.AudioOutput
 import live.vitalist.poeziipentrucopii.core.audio.domain.PcmAudio
+import live.vitalist.poeziipentrucopii.core.audio.domain.PcmCache
 
 class AudioPlayer(
     private val decoder: AudioDecoder,
     private val output: AudioOutput,
+    private val cache: PcmCache? = null,
 ) {
     private var original: PcmAudio? = null
 
-    suspend fun prepare(download: suspend () -> ByteArray) {
+    suspend fun prepare(sha256: String, download: suspend () -> ByteArray) {
         release()
-        val decoded = decoder.decode(download())
+        val decoded = cache?.read(sha256) ?: decoder.decode(download()).also {
+            cache?.write(sha256, it)
+        }
         currentCoroutineContext().ensureActive()
         original = decoded
     }
