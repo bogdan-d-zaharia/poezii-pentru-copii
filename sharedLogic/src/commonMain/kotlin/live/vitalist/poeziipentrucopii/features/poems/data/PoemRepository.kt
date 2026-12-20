@@ -45,6 +45,8 @@ class PoemRepository(
         return apiClient.getPoem(poemId).toDomain()
     }
 
+    suspend fun downloadAudio(audio: PoemAudio): ByteArray = apiClient.downloadBytes(audio.audioUrl)
+
     fun getHeader(poemId: String): PoemHeader {
         return _headersById.value[poemId]
             ?: throw IllegalArgumentException("Unknown poem header: $poemId")
@@ -144,6 +146,7 @@ class PoemRepository(
     private fun PoemAudioDto.toDomain(): PoemAudio = PoemAudio(
         voiceId = voiceId,
         audioUrl = audioUrl,
+        sha256 = sha256,
         verseEndMs = verseEndMs ?: emptyList(),
     )
 

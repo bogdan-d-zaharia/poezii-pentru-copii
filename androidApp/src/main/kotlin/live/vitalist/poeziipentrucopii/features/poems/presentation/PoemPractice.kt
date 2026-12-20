@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import live.vitalist.poeziipentrucopii.R
+import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemDetail
 import live.vitalist.poeziipentrucopii.features.poems.presentation.controllers.PracticePhase
 import live.vitalist.poeziipentrucopii.features.poems.presentation.widgets.DebugMic
@@ -23,6 +24,7 @@ import live.vitalist.poeziipentrucopii.features.poems.presentation.widgets.Pract
 @Composable
 internal fun PoemPractice(
     detail: PoemDetail,
+    repository: PoemRepository,
     snackbar: SnackbarHostState,
     isFavorite: Boolean,
     onFavorite: () -> Unit,
@@ -32,17 +34,21 @@ internal fun PoemPractice(
     val debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     val transcript = remember { mutableStateMapOf<Int, String>() }
     var lastHeard by remember { mutableStateOf("") }
+    val audio = detail.content.audios.firstOrNull { it.voiceId == "antonia" }
+        ?: detail.content.audios.firstOrNull()
     val record: (Int, String) -> Unit = { index, text ->
         lastHeard = text
         transcript[index] = text
     }
     val controller = rememberPracticeController(
-        detail.content.poem, snackbar, if (debug) record else null,
+        detail.content.poem, audio, repository, snackbar, if (debug) record else null,
     )
     val state by controller.state.collectAsState()
     val listening = state.phase == PracticePhase.LISTENING
+    val playing = state.phase == PracticePhase.PLAYING
     val hint = when {
         listening -> R.string.hint_listening_mic
+        playing -> R.string.hint_listening_verse
         state.finished -> R.string.hint_stanza_done
         else -> R.string.hint_speak_verse
     }
@@ -60,7 +66,7 @@ internal fun PoemPractice(
             if (debug) DebugMic(lastHeard)
             PoemPracticeDock(
                 hintText = stringResource(hint),
-                isSpeaking = false,
+                isSpeaking = playing,
                 isListening = listening,
                 selectedVerseCount = state.groupSize,
                 onSelectVerseCount = { size ->

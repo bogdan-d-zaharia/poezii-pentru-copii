@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -18,7 +19,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
 import live.vitalist.poeziipentrucopii.R
 import live.vitalist.poeziipentrucopii.core.speech.data.AndroidSpeechInput
-import live.vitalist.poeziipentrucopii.core.speech.domain.SpeechResult
+import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
+import live.vitalist.poeziipentrucopii.features.poems.domain.PoemAudio
+import live.vitalist.poeziipentrucopii.features.poems.presentation.controllers.PracticeError
 import live.vitalist.poeziipentrucopii.features.poems.presentation.controllers.PracticeController
 
 private fun Context.canRecord() =
@@ -27,21 +30,28 @@ private fun Context.canRecord() =
 @Composable
 internal fun rememberPracticeController(
     poem: String,
+    audio: PoemAudio?,
+    repository: PoemRepository,
     snackbar: SnackbarHostState,
     onHeard: ((Int, String) -> Unit)?,
 ): PracticeController {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val controller = remember(poem, context) {
+    val playback = remember(audio, repository, context) {
+        audio?.let { VersePlayback(it, repository) }
+    }
+    val controller = remember(poem, playback, context) {
         PracticeController(
             scope = scope,
             verses = poem.lines().map(String::trim).filter(String::isNotEmpty),
+            play = playback?.let { it::play },
             speech = AndroidSpeechInput(context),
             canListen = context::canRecord,
             onError = { result ->
                 val message = when (result) {
-                    SpeechResult.UNAVAILABLE -> R.string.speech_unavailable
-                    else -> R.string.mic_try_again
+                    PracticeError.UNAVAILABLE -> R.string.speech_unavailable
+                    PracticeError.PLAYBACK -> R.string.audio_playback_failed
+                    PracticeError.SPEECH -> R.string.mic_try_again
                 }
                 scope.launch { snackbar.showSnackbar(context.getString(message)) }
             },
@@ -57,8 +67,10 @@ internal fun rememberPracticeController(
         onDispose {
             lifecycle.removeObserver(observer)
             controller.stop()
+            playback?.release()
         }
     }
+    LaunchedEffect(controller) { controller.replay() }
     return controller
 }
 

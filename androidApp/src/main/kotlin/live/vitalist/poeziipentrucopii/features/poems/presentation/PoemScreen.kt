@@ -73,6 +73,7 @@ fun PoemScreen(
     key(poemId) {
         PoemPractice(
             detail = loaded,
+            repository = repository,
             snackbar = snackbar,
             isFavorite = favorite,
             onBack = onBack,

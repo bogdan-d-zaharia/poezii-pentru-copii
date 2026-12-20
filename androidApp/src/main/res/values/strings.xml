@@ -44,4 +44,5 @@
     <string name="routing_error_title">Pagină inexistentă</string>
     <string name="routing_error_action">Înapoi acasă</string>
     <string name="speech_unavailable">Recunoașterea vocală nu este disponibilă pe acest dispozitiv.</string>
+    <string name="audio_playback_failed">Înregistrarea nu a putut fi redată.</string>
 </resources>

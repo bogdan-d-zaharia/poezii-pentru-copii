@@ -2,7 +2,7 @@ package live.vitalist.poeziipentrucopii.features.poems.presentation.controllers
 
 import live.vitalist.poeziipentrucopii.features.poems.domain.VerseState
 
-enum class PracticePhase { IDLE, LISTENING }
+enum class PracticePhase { IDLE, PLAYING, LISTENING }
 
 data class PracticeState(
     val verseCount: Int,
