@@ -138,14 +138,18 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
         data.get("background_file"),
         content.background_image_sha256 if content else None,
     )
-    content_changed = content is None or content.poem != data["poem"] or bg_changed
+    content_changed = (
+        content is None
+        or content.poem != data["poem"]
+        or content.background_image != bg_s3_key
+        or bg_changed
+    )
     if not content:
         content = PoemContent(header_id=header.id, poem=data["poem"])
         db.add(content)
     content.poem = data["poem"]
-    if bg_s3_key:
-        content.background_image = bg_s3_key
-        content.background_image_sha256 = bg_sha256
+    content.background_image = bg_s3_key
+    content.background_image_sha256 = bg_sha256 if bg_s3_key else None
 
     audio_items = data.get("audios", [])
     audio_results = [upsert_audio(db, header, poem_dir, item) for item in audio_items]

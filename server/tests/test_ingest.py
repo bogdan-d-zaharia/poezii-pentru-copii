@@ -82,3 +82,24 @@ def test_ingest_idempotent_and_version_bumps(
     db_session.refresh(header)
     assert header.version == 5
     assert db_session.query(PoemAudio).filter_by(header_id=header.id).count() == 0
+
+
+def test_removing_background_keeps_cover(db_session: Session, s3_bucket: str, tmp_path: Path) -> None:
+    _write_poem(tmp_path)
+    ingest_poem(db_session, tmp_path)
+    header = db_session.query(PoemHeader).one()
+    cover = header.image
+    assert header.content.background_image
+
+    manifest = tmp_path / "poem.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    del data["background_file"]
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+
+    for _ in range(2):
+        ingest_poem(db_session, tmp_path)
+        db_session.refresh(header)
+        assert header.version == 2
+        assert header.image == cover
+        assert header.content.background_image is None
+        assert header.content.background_image_sha256 is None
