@@ -4,6 +4,16 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.sqldelight)
+}
+
+sqldelight {
+    databases {
+        create("PoeziiDatabase") {
+            packageName.set("live.vitalist.poeziipentrucopii.database")
+            generateAsync.set(true)
+        }
+    }
 }
 
 kotlin {
@@ -46,6 +56,7 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.sqldelight.async)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.client.core)
@@ -53,7 +64,11 @@ kotlin {
             implementation(libs.ktor.serialization.kotlinx.json)
         }
         androidMain.dependencies {
+            implementation(libs.sqldelight.android)
             implementation(libs.ktor.client.okhttp)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.sqldelight.sqlite)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

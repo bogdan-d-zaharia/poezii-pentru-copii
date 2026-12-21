@@ -1,0 +1,18 @@
+CREATE TABLE sections_version (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    version INTEGER NOT NULL
+);
+
+CREATE TABLE sections (
+    section_key TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    order_index INTEGER NOT NULL
+) WITHOUT ROWID;
+
+-- Sections can be downloaded before their poem headers.
+CREATE TABLE section_poems (
+    section_key TEXT NOT NULL REFERENCES sections(section_key) ON DELETE CASCADE,
+    poem_key TEXT NOT NULL,
+    order_index INTEGER NOT NULL,
+    PRIMARY KEY (section_key, poem_key)
+) WITHOUT ROWID;
