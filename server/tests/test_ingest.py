@@ -103,3 +103,24 @@ def test_removing_background_keeps_cover(db_session: Session, s3_bucket: str, tm
         assert header.image == cover
         assert header.content.background_image is None
         assert header.content.background_image_sha256 is None
+
+
+def test_removing_cover_keeps_background(db_session: Session, s3_bucket: str, tmp_path: Path) -> None:
+    _write_poem(tmp_path)
+    ingest_poem(db_session, tmp_path)
+    header = db_session.query(PoemHeader).one()
+    background = header.content.background_image
+    assert header.image and header.image_sha256
+
+    manifest = tmp_path / "poem.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    del data["cover_file"]
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+
+    for _ in range(2):
+        ingest_poem(db_session, tmp_path)
+        db_session.refresh(header)
+        assert header.version == 2
+        assert header.image is None
+        assert header.image_sha256 is None
+        assert header.content.background_image == background

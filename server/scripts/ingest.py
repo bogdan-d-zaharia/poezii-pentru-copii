@@ -117,6 +117,7 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
         or header.author != data.get("author")
         or header.source != data.get("source")
         or header.language != next_language
+        or header.image != cover_s3_key
         or cover_changed
     )
 
@@ -125,9 +126,8 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
     header.description = data.get("description")
     header.author = data.get("author")
     header.source = data.get("source")
-    if cover_s3_key:
-        header.image = cover_s3_key
-        header.image_sha256 = cover_sha256
+    header.image = cover_s3_key
+    header.image_sha256 = cover_sha256 if cover_s3_key else None
     header.language = next_language
     db.flush()
 
