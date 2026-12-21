@@ -66,28 +66,38 @@ def maybe_upload_image(
     return s3_key, digest, uploaded
 
 
-def upsert_audio(db: Session, header: PoemHeader, poem_dir: Path, item: dict) -> bool:
-    """Sync audio to S3 if SHA-256 changed and upsert PoemAudio; return True if updated."""
-    local_path = poem_dir / item["file"]
-    voice_id = item.get("voice_id", "default")
-    s3_key = f"audio/{header.poem_key}/{voice_id}{local_path.suffix}"
-    verse_end_ms = item.get("verse_end_ms")
+def sync_audios(db: Session, header: PoemHeader, poem_dir: Path, items: list[dict]) -> bool:
+    """Reconcile recordings by voice and content, preserving existing S3 keys."""
+    remaining = {(audio.voice_id, audio.sha256): audio for audio in header.audios}
+    recordings = {}
+    for item in items:
+        path = poem_dir / item["file"]
+        voice = item.get("voice_id", "default")
+        digest = file_sha256(path)
+        key = (voice, digest)
+        if key in recordings:
+            raise ValueError(f"Duplicate recording for {header.poem_key}/{voice}: {digest}")
+        recordings[key] = (path, item.get("verse_end_ms"))
 
-    audio = db.query(PoemAudio).filter_by(header_id=header.id, voice_id=voice_id).first()
-    digest, size_bytes, uploaded = sync_media_file(
-        local_path, s3_key, audio.sha256 if audio else None
-    )
-    timestamps_changed = audio is not None and audio.verse_end_ms != verse_end_ms
+    changed = False
+    for (voice, digest), (path, timestamps) in recordings.items():
+        audio = remaining.pop((voice, digest), None)
+        if audio is not None and audio.verse_end_ms == timestamps:
+            continue
+        changed = True
+        if audio is not None:
+            audio.verse_end_ms = timestamps
+            continue
 
-    if not audio:
-        audio = PoemAudio(header_id=header.id, voice_id=voice_id)
-        db.add(audio)
-
-    audio.s3_key = s3_key
-    audio.sha256 = digest
-    audio.size_bytes = size_bytes
-    audio.verse_end_ms = verse_end_ms
-    return uploaded or timestamps_changed
+        s3_key = f"audio/{header.poem_key}/{voice}/{digest}{path.suffix}"
+        upload_file(path, s3_key)
+        db.add(PoemAudio(
+            header_id=header.id, voice_id=voice, sha256=digest, s3_key=s3_key,
+            size_bytes=path.stat().st_size, verse_end_ms=timestamps,
+        ))
+    for stale in remaining.values():
+        db.delete(stale)
+    return changed or bool(remaining)
 
 
 def ingest_poem(db: Session, poem_dir: Path) -> None:
@@ -151,21 +161,8 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
     content.background_image = bg_s3_key
     content.background_image_sha256 = bg_sha256 if bg_s3_key else None
 
-    audio_items = data.get("audios", [])
-    audio_results = [upsert_audio(db, header, poem_dir, item) for item in audio_items]
-
-    expected_voices = {item.get("voice_id", "default") for item in audio_items}
-    stale_audios = (
-        db.query(PoemAudio)
-        .filter(PoemAudio.header_id == header.id, PoemAudio.voice_id.notin_(expected_voices))
-        .all()
-    )
-    for stale in stale_audios:
-        db.delete(stale)
-
-    if not is_new and (
-        header_changed or content_changed or any(audio_results) or bool(stale_audios)
-    ):
+    audios_changed = sync_audios(db, header, poem_dir, data.get("audios", []))
+    if not is_new and (header_changed or content_changed or audios_changed):
         header.version += 1
 
     db.commit()

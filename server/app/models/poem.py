@@ -67,7 +67,9 @@ class PoemAudio(Base):
     """Pre-generated voice recording in S3 and verse end timestamps for a poem."""
 
     __tablename__ = "poem_audios"
-    __table_args__ = (UniqueConstraint("header_id", "voice_id", name="uq_poem_voice"),)
+    __table_args__ = (
+        UniqueConstraint("header_id", "voice_id", "sha256", name="uq_poem_voice_sha256"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     header_id: Mapped[int] = mapped_column(

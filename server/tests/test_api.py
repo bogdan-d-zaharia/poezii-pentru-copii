@@ -75,7 +75,8 @@ def test_sync_and_detail_with_presigned_urls(
     assert "X-Amz-Signature" in detail["audios"][0]["audio_url"]
 
     s3 = get_s3_client()
-    assert s3.get_object(Bucket=s3_bucket, Key="audio/iarna/antonia.mp3")["Body"].read() == b"audio-iarna"
+    audio_key = f"audio/iarna/antonia/{detail['audios'][0]['sha256']}.mp3"
+    assert s3.get_object(Bucket=s3_bucket, Key=audio_key)["Body"].read() == b"audio-iarna"
     assert s3.get_object(Bucket=s3_bucket, Key="images/iarna/cover.png")["Body"].read() == b"png-cover"
     assert s3.get_object(Bucket=s3_bucket, Key="images/iarna/bg.png")["Body"].read() == b"png-bg"
 

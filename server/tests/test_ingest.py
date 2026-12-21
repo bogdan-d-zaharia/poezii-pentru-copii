@@ -1,7 +1,11 @@
 import json
+from hashlib import sha256
 from pathlib import Path
+import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from app.models.poem import PoemAudio, PoemHeader
+from app.services.s3 import get_s3_client
 from scripts.ingest import ingest_poem
 
 
@@ -124,3 +128,41 @@ def test_removing_cover_keeps_background(db_session: Session, s3_bucket: str, tm
         assert header.image is None
         assert header.image_sha256 is None
         assert header.content.background_image == background
+
+
+def test_multiple_recordings_per_voice(
+    client: TestClient, db_session: Session, s3_bucket: str, tmp_path: Path
+) -> None:
+    first = {"voice_id": "antonia", "file": "antonia.mp3", "verse_end_ms": [1000, 2000]}
+    second = {"voice_id": "antonia", "file": "second.mp3", "verse_end_ms": [1200, 2500]}
+    (tmp_path / "second.mp3").write_bytes(b"second")
+    _write_poem(tmp_path, audios=[first, second])
+    ingest_poem(db_session, tmp_path)
+
+    detail = client.get("/poems/iarna").json()
+    audios = detail["audios"]
+    assert len({a["audio_url"].split("?")[0] for a in audios}) == 2
+    assert {a["voice_id"] for a in audios} == {"antonia"}
+    assert {a["sha256"]: a["verse_end_ms"] for a in audios} == {
+        sha256(b"audio-v1").hexdigest(): [1000, 2000],
+        sha256(b"second").hexdigest(): [1200, 2500],
+    }
+    for audio in db_session.query(PoemAudio).all():
+        obj = get_s3_client().get_object(Bucket=s3_bucket, Key=audio.s3_key)
+        assert sha256(obj["Body"].read()).hexdigest() == audio.sha256
+
+    _write_poem(tmp_path, audios=[second, first])
+    ingest_poem(db_session, tmp_path)
+    assert db_session.query(PoemHeader).one().version == 1
+
+    _write_poem(tmp_path, audios=[second])
+    ingest_poem(db_session, tmp_path)
+    assert db_session.query(PoemHeader).one().version == 2
+    assert db_session.query(PoemAudio).one().sha256 == sha256(b"second").hexdigest()
+
+
+def test_duplicate_recording_is_rejected(db_session: Session, s3_bucket: str, tmp_path: Path) -> None:
+    item = {"voice_id": "antonia", "file": "antonia.mp3"}
+    _write_poem(tmp_path, audios=[item, item])
+    with pytest.raises(ValueError, match="Duplicate recording"):
+        ingest_poem(db_session, tmp_path)
