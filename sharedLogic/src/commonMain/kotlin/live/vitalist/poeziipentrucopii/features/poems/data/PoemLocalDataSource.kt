@@ -1,0 +1,69 @@
+package live.vitalist.poeziipentrucopii.features.poems.data
+
+import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withContext
+import live.vitalist.poeziipentrucopii.database.Poem_audios
+import live.vitalist.poeziipentrucopii.database.Poem_contents
+import live.vitalist.poeziipentrucopii.database.Poem_headers
+import live.vitalist.poeziipentrucopii.database.PoeziiDatabase
+
+internal class PoemLocalDataSource(
+    private val db: PoeziiDatabase,
+    private val dispatcher: CoroutineDispatcher,
+) {
+    private val poems = db.poemsQueries
+    private val details = db.detailsQueries
+
+    fun observeHeaders() = poems.selectHeaders()
+        .asFlow().mapToList(dispatcher).distinctUntilChanged()
+
+    fun observeDetail(poemKey: String) = details.selectDetail(poemKey)
+        .asFlow().mapToList(dispatcher).distinctUntilChanged()
+
+    suspend fun versions() = withContext(dispatcher) {
+        poems.selectVersions().awaitAsList()
+    }
+
+    suspend fun saveHeaders(headers: List<Poem_headers>) =
+        withContext(dispatcher) {
+            db.transaction {
+                val local = poems.selectVersions().awaitAsList().associateBy { it.poem_key }
+                for (header in headers) {
+                    val previous = local[header.poem_key]
+                    // A cached poem advances only together with its text and recordings.
+                    if (previous?.has_content == true) continue
+                    if (previous != null && previous.version >= header.version) continue
+                    saveHeader(header, previous == null)
+                }
+            }
+        }
+
+    suspend fun saveDetail(
+        header: Poem_headers,
+        content: Poem_contents,
+        audios: List<Poem_audios>,
+    ) = withContext(dispatcher) {
+        val key = header.poem_key
+        require(content.poem_key == key && audios.all { it.poem_key == key })
+        db.transaction {
+            val version = details.selectVersion(key).awaitAsOneOrNull()
+            if (version != null && version > header.version) return@transaction
+            saveHeader(header, version == null)
+            details.saveContent(content)
+            details.deleteAudios(key)
+            for (audio in audios) details.insertAudio(audio)
+        }
+    }
+
+    private suspend fun saveHeader(header: Poem_headers, isNew: Boolean) = with(header) {
+        if (isNew) return@with poems.insertHeader(header)
+        poems.updateHeader(
+            title, description, author, source, image_sha256, language, version, poem_key,
+        )
+    }
+}

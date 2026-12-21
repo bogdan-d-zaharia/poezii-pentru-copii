@@ -26,3 +26,20 @@ CREATE TABLE poem_audios (
 CREATE TABLE favorites (
     poem_key TEXT NOT NULL PRIMARY KEY REFERENCES poem_headers(poem_key) ON DELETE CASCADE
 ) WITHOUT ROWID;
+
+selectHeaders:
+SELECT * FROM poem_headers ORDER BY poem_key;
+
+selectVersions:
+SELECT h.poem_key, h.version, c.poem_key IS NOT NULL AS has_content
+FROM poem_headers AS h LEFT JOIN poem_contents AS c ON c.poem_key = h.poem_key;
+
+insertHeader:
+INSERT INTO poem_headers VALUES ?;
+
+-- Replacing a header with DELETE + INSERT would cascade to favorites.
+updateHeader:
+UPDATE poem_headers
+SET title = :title, description = :description, author = :author, source = :source,
+    image_sha256 = :imageHash, language = :language, version = :version
+WHERE poem_key = :poemKey;

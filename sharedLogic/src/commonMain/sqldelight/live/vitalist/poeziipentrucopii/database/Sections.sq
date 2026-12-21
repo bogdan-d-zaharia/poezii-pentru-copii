@@ -16,3 +16,23 @@ CREATE TABLE section_poems (
     order_index INTEGER NOT NULL,
     PRIMARY KEY (section_key, poem_key)
 ) WITHOUT ROWID;
+
+selectSections:
+SELECT s.section_key, s.title, p.poem_key
+FROM sections AS s LEFT JOIN section_poems AS p ON p.section_key = s.section_key
+ORDER BY s.order_index, s.section_key, p.order_index;
+
+selectVersion:
+SELECT version FROM sections_version WHERE id = 1;
+
+saveVersion:
+INSERT OR REPLACE INTO sections_version (id, version) VALUES (1, ?);
+
+clearSections:
+DELETE FROM sections;
+
+insertSection:
+INSERT INTO sections VALUES ?;
+
+insertMembership:
+INSERT INTO section_poems VALUES ?;

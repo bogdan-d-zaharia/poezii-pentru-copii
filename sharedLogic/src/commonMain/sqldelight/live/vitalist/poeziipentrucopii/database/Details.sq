@@ -1,0 +1,19 @@
+selectDetail:
+SELECT h.*, c.poem, c.background_image_sha256, a.voice_id, a.sha256, a.verse_end_ms
+FROM poem_headers AS h
+JOIN poem_contents AS c ON c.poem_key = h.poem_key
+LEFT JOIN poem_audios AS a ON a.poem_key = h.poem_key
+WHERE h.poem_key = ?
+ORDER BY a.voice_id, a.sha256;
+
+selectVersion:
+SELECT version FROM poem_headers WHERE poem_key = ?;
+
+saveContent:
+INSERT OR REPLACE INTO poem_contents VALUES ?;
+
+deleteAudios:
+DELETE FROM poem_audios WHERE poem_key = ?;
+
+insertAudio:
+INSERT INTO poem_audios VALUES ?;
