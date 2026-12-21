@@ -39,9 +39,6 @@ Minimal `poem.json` example:
 
 ```json
 {
-  "section_key": "winter_and_christmas",
-  "section_title": "Iarna și Crăciunul",
-  "section_order": 0,
   "poem_key": "iarna",
   "title": "Iarna",
   "author": null,
@@ -64,15 +61,20 @@ Ingest all poems (or a single poem folder) into S3 and PostgreSQL:
 ```powershell
 docker compose cp content api:/tmp/content
 docker compose exec -T api python scripts/ingest.py /tmp/content/poems
+docker compose exec -T api python scripts/ingest_sections.py /tmp/content/sections.json
 ```
 
 - Unchanged audio files (same SHA-256) are skipped on S3 upload.
 - Any change to metadata, text, audio, `verse_end_ms`, or voice list automatically increments `poem_headers.version`.
 
+`content/sections.json` defines the complete ordered collection. Array positions determine section and poem order. Ingest poems first, then run the sections command when the collection changes. It replaces all memberships atomically, rejects unknown keys and increments the collection version once per change. An empty array clears all sections and preserves poems.
+
 ## API Endpoints
 
+- `GET /sections/version` returns the collection version.
+- `GET /sections` returns the version and ordered sections with poem keys only.
+
 - `GET /health` — liveness check
-- `GET /sections?lang=ro` — ordered sections with poem headers
 - `GET /poems?q=...&lang=ro` — list or search poem headers (`title`, `author`, `description`)
 - `GET /poems/sync?lang=ro` — lightweight `{poem_key, version}` list for offline cache sync
 - `GET /poems/{poem_key}` — full poem text, signed background URL, and voice list with signed audio URLs + `verse_end_ms`

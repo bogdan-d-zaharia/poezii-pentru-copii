@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from app.services.s3 import get_s3_client
 from scripts.ingest import ingest_poem
+from scripts.ingest_sections import ingest_sections
+from app.schemas.section import SectionOut
 
 
 def _seed_poem(
@@ -13,8 +15,6 @@ def _seed_poem(
     poem_key: str,
     title: str,
     author: str | None = None,
-    section_key: str = "winter",
-    section_order: int = 0,
 ) -> None:
     """Create a temporary poem folder and ingest it into test DB + mocked S3."""
     pdir = tmp_path / poem_key
@@ -23,9 +23,6 @@ def _seed_poem(
     (pdir / "cover.png").write_bytes(b"png-cover")
     (pdir / "bg.png").write_bytes(b"png-bg")
     manifest = {
-        "section_key": section_key,
-        "section_title": section_key.title(),
-        "section_order": section_order,
         "poem_key": poem_key,
         "title": title,
         "author": author,
@@ -46,12 +43,18 @@ def test_health(client: TestClient) -> None:
 
 
 def test_sections_and_search(client: TestClient, db_session: Session, tmp_path: Path) -> None:
-    _seed_poem(db_session, tmp_path, poem_key="primavara", title="Primăvara", section_key="spring", section_order=1)
-    _seed_poem(db_session, tmp_path, poem_key="iarna", title="Iarna pe uliță", author="George Coșbuc", section_key="winter", section_order=0)
+    _seed_poem(db_session, tmp_path, poem_key="primavara", title="Primăvara")
+    _seed_poem(db_session, tmp_path, poem_key="iarna", title="Iarna pe uliță", author="George Coșbuc")
+    ingest_sections(db_session, [
+        SectionOut(section_key="winter", title="Winter", poem_keys=["iarna"]),
+        SectionOut(section_key="spring", title="Spring", poem_keys=["primavara"]),
+    ])
 
-    sections = client.get("/sections").json()
+    snapshot = client.get("/sections").json()
+    assert snapshot["version"] == 1
+    sections = snapshot["sections"]
     assert [s["section_key"] for s in sections] == ["winter", "spring"]
-    assert sections[0]["poems"][0]["poem_key"] == "iarna"
+    assert sections[0]["poem_keys"] == ["iarna"]
 
     found = client.get("/poems", params={"q": "Coșbuc"}).json()
     assert len(found) == 1

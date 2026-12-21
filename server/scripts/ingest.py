@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy.orm import Session
 from app.db.session import SessionLocal
-from app.models.poem import PoemAudio, PoemContent, PoemHeader, Section
+from app.models.poem import PoemAudio, PoemContent, PoemHeader
 from app.services.s3 import upload_file
 
 
@@ -19,23 +19,6 @@ def file_sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(65536), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-def upsert_section(db: Session, data: dict) -> Section | None:
-    """Create or update a section if section_key is provided."""
-    section_key = data.get("section_key")
-    if not section_key:
-        return None
-    section = db.query(Section).filter_by(section_key=section_key).first()
-    if not section:
-        section = Section(section_key=section_key, title=data.get("section_title", section_key))
-        db.add(section)
-    if "section_title" in data:
-        section.title = data["section_title"]
-    if "section_order" in data:
-        section.order_index = data["section_order"]
-    db.flush()
-    return section
 
 
 def sync_media_file(
@@ -107,7 +90,6 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
     poem_key = data["poem_key"]
     print(f"Ingesting '{poem_key}'...")
 
-    section = upsert_section(db, data)
     header = db.query(PoemHeader).filter_by(poem_key=poem_key).first()
     is_new = header is None
     if not header:
@@ -118,11 +100,9 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
         poem_dir, poem_key, data.get("cover_file"), header.image_sha256
     )
 
-    next_section_id = section.id if section else None
     next_language = data.get("language", "ro")
     header_changed = (
-        header.section_id != next_section_id
-        or header.title != data["title"]
+        header.title != data["title"]
         or header.description != data.get("description")
         or header.author != data.get("author")
         or header.source != data.get("source")
@@ -131,7 +111,6 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
         or cover_changed
     )
 
-    header.section_id = next_section_id
     header.title = data["title"]
     header.description = data.get("description")
     header.author = data.get("author")

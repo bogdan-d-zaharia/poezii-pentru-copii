@@ -1,0 +1,11 @@
+[
+  {"section_key": "winter_and_christmas", "title": "Iarna și Crăciunul", "poem_keys": ["iarna", "iarna_pe_ulita"]},
+  {"section_key": "christmas_traditions", "title": "Tradiții de Crăciun", "poem_keys": ["gazduta_de_nu_ne_crezi", "noi_umblam_cu_colindatul"]},
+  {"section_key": "faith_and_religion", "title": "Credință și religie", "poem_keys": ["rugaciune"]},
+  {"section_key": "spring_and_easter", "title": "Primăvara și Paștele", "poem_keys": ["greierasul", "primavara"]},
+  {"section_key": "summer_and_autumn", "title": "Vara și toamna", "poem_keys": ["prima_zi_de_vara"]},
+  {"section_key": "mother_and_family", "title": "Mama și familia", "poem_keys": ["mama_mea", "trandafirul"]},
+  {"section_key": "school_and_kindergarten", "title": "Școala și grădinița", "poem_keys": ["gradinita"]},
+  {"section_key": "children_and_everyday_life", "title": "Copiii și viața de zi cu zi", "poem_keys": ["inima_de_copil"]},
+  {"section_key": "animals_and_nature", "title": "Animale și natură", "poem_keys": ["iedul_cel_mic"]}
+]

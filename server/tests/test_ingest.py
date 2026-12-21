@@ -25,9 +25,6 @@ def _write_poem(
         (poem_dir / "bg.png").write_bytes(b"bg-v1")
 
     manifest = {
-        "section_key": "winter",
-        "section_title": "Iarna",
-        "section_order": 0,
         "poem_key": "iarna",
         "title": title,
         "cover_file": "cover.png",

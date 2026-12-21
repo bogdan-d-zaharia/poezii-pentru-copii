@@ -2,10 +2,9 @@ from pydantic import BaseModel
 
 
 class PoemHeaderOut(BaseModel):
-    """Cover metadata returned for home sections and search results."""
+    """Cover metadata returned for poem lists and details."""
 
     poem_key: str
-    section_key: str | None = None
     title: str
     description: str | None = None
     author: str | None = None
@@ -13,15 +12,6 @@ class PoemHeaderOut(BaseModel):
     image_url: str | None = None
     language: str
     version: int
-
-
-class SectionOut(BaseModel):
-    """Home screen section with ordered poem headers."""
-
-    section_key: str
-    title: str
-    order_index: int
-    poems: list[PoemHeaderOut]
 
 
 class PoemAudioOut(BaseModel):

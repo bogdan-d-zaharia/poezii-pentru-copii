@@ -2,13 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 from app.db.session import get_db
-from app.models.poem import PoemAudio, PoemHeader, Section
+from app.models.poem import PoemAudio, PoemHeader
 from app.schemas.poem import (
     PoemAudioOut,
     PoemDetailOut,
     PoemHeaderOut,
     PoemSyncItem,
-    SectionOut,
 )
 from app.services.s3 import create_presigned_url
 
@@ -26,7 +25,6 @@ def _to_header_out(header: PoemHeader) -> PoemHeaderOut:
     """Map a PoemHeader ORM model to its API schema with signed cover URL."""
     return PoemHeaderOut(
         poem_key=header.poem_key,
-        section_key=header.section.section_key if header.section else None,
         title=header.title,
         description=header.description,
         author=header.author,
@@ -48,36 +46,6 @@ def _to_audio_out(audio: PoemAudio) -> PoemAudioOut:
     )
 
 
-@router.get("/sections", response_model=list[SectionOut])
-def list_sections(
-    lang: str | None = Query(default=None),
-    db: Session = Depends(get_db),
-) -> list[SectionOut]:
-    """Return all sections ordered by order_index with their poem headers."""
-    sections = (
-        db.query(Section)
-        .options(joinedload(Section.poems))
-        .order_by(Section.order_index)
-        .all()
-    )
-    result: list[SectionOut] = []
-    for section in sections:
-        poems = [
-            _to_header_out(poem)
-            for poem in section.poems
-            if lang is None or poem.language == lang
-        ]
-        result.append(
-            SectionOut(
-                section_key=section.section_key,
-                title=section.title,
-                order_index=section.order_index,
-                poems=poems,
-            )
-        )
-    return result
-
-
 @router.get("/poems", response_model=list[PoemHeaderOut])
 def list_poems(
     q: str | None = Query(default=None),
@@ -85,7 +53,7 @@ def list_poems(
     db: Session = Depends(get_db),
 ) -> list[PoemHeaderOut]:
     """List or search poem headers by title, author, or description."""
-    query = db.query(PoemHeader).options(joinedload(PoemHeader.section))
+    query = db.query(PoemHeader)
     if lang:
         query = query.filter(PoemHeader.language == lang)
     if q and q.strip():
@@ -118,7 +86,6 @@ def get_poem(poem_key: str, db: Session = Depends(get_db)) -> PoemDetailOut:
     header = (
         db.query(PoemHeader)
         .options(
-            joinedload(PoemHeader.section),
             joinedload(PoemHeader.content),
             joinedload(PoemHeader.audios),
         )

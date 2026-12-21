@@ -3,19 +3,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 
-class Section(Base):
-    """Home screen section grouping poems."""
-
-    __tablename__ = "sections"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    section_key: Mapped[str] = mapped_column(String(120), unique=True, index=True)
-    title: Mapped[str] = mapped_column(String(200))
-    order_index: Mapped[int] = mapped_column(Integer, default=0)
-
-    poems: Mapped[list["PoemHeader"]] = relationship(back_populates="section")
-
-
 class PoemHeader(Base):
     """Cover metadata for a poem (mirrors KMP PoemHeader)."""
 
@@ -23,9 +10,6 @@ class PoemHeader(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     poem_key: Mapped[str] = mapped_column(String(120), unique=True, index=True)
-    section_id: Mapped[int | None] = mapped_column(
-        ForeignKey("sections.id", ondelete="SET NULL"), nullable=True
-    )
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(String(500), nullable=True)
     author: Mapped[str | None] = mapped_column(String(150), nullable=True)
@@ -35,7 +19,6 @@ class PoemHeader(Base):
     language: Mapped[str] = mapped_column(String(10), default="ro")
     version: Mapped[int] = mapped_column(Integer, default=1)
 
-    section: Mapped["Section | None"] = relationship(back_populates="poems")
     content: Mapped["PoemContent | None"] = relationship(
         back_populates="header",
         cascade="all, delete-orphan",
