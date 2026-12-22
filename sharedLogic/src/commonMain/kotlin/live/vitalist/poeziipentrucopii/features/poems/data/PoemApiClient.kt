@@ -9,7 +9,9 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import io.ktor.client.statement.readRawBytes
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.utils.io.ByteReadChannel
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
@@ -24,11 +26,11 @@ class PoemApiClient(
     }.body()
 
     suspend fun getPoem(poemKey: String): PoemDetailDto {
-        return httpClient.get("$baseUrl/poems/$poemKey").body()
+        return httpClient.get("$baseUrl/poems/$poemKey") { expectSuccess = true }.body()
     }
 
-    suspend fun downloadBytes(url: String): ByteArray {
-        return httpClient.get(url).readRawBytes()
+    internal suspend fun download(url: String, consume: suspend (ByteReadChannel) -> Unit) {
+        httpClient.prepareGet(url) { expectSuccess = true }.execute { consume(it.bodyAsChannel()) }
     }
 
     companion object {
