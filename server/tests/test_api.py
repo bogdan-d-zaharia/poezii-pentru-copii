@@ -59,6 +59,7 @@ def test_sync_sections_and_headers(client: TestClient, db_session: Session, tmp_
     assert sections[0]["poem_keys"] == ["iarna"]
 
     header = result["poems"]["iarna"]
+    assert header["verse_count"] == 2
     assert header["poem_key"] == "iarna"
     assert header["image_sha256"] == sha256(b"png-cover").hexdigest()
 
@@ -98,6 +99,7 @@ def test_sync_and_detail_with_presigned_urls(
     assert "X-Amz-Signature" in detail["background_image_url"]
     assert detail["header"]["image_sha256"] == sha256(b"png-cover").hexdigest()
     assert detail["background_image_sha256"] == sha256(b"png-bg").hexdigest()
+    assert detail["header"]["verse_count"] == 2
     assert len(detail["audios"]) == 1
     assert detail["audios"][0]["verse_end_ms"] == [1200, 2500]
     assert "X-Amz-Signature" in detail["audios"][0]["audio_url"]
@@ -131,6 +133,7 @@ def test_sync_returns_only_changes(client: TestClient, db_session: Session, tmp_
     assert first["sections"]["version"] == 1
     header = first["poems"]["winter"]
     assert header["image_url"]
+    assert header["verse_count"] == 2
     versions = {"sections_version": first["sections"]["version"],
                 "poem_versions": {"winter": header["version"]}}
     assert client.post("/sync", json=versions).json() == {}

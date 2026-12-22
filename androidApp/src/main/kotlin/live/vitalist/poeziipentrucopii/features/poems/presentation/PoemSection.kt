@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import live.vitalist.poeziipentrucopii.R
@@ -24,7 +25,6 @@ import live.vitalist.poeziipentrucopii.ui.theme.AppColors
 fun PoemSection(
     section: Section,
     highlighted: Boolean = false,
-    verseCountFor: (String) -> Int,
     onPoemTap: (PoemHeader) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -46,8 +46,13 @@ fun PoemSection(
                 style = MaterialTheme.typography.titleLarge,
                 color = AppColors.DarkOnSurface,
             )
+            val count = section.poems.size
             Text(
-                text = stringResource(R.string.poems_count, section.poems.size),
+                text = if (count >= 20 && count % 100 !in 1..19) {
+                    stringResource(R.string.poems_count_with_de, count)
+                } else {
+                    pluralStringResource(R.plurals.poems_count, count, count)
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = AppColors.DarkOnSurfaceVariant,
             )
@@ -63,7 +68,6 @@ fun PoemSection(
             ) { header ->
                 PoemCard(
                     header = header,
-                    verseCount = verseCountFor(header.poemId),
                     highlighted = highlighted,
                     onClick = { onPoemTap(header) },
                 )

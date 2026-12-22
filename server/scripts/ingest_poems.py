@@ -101,6 +101,7 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
     )
 
     next_language = data.get("language", "ro")
+    verse_count = sum(bool(line.strip()) for line in data["poem"].splitlines())
     header_changed = (
         header.title != data["title"]
         or header.description != data.get("description")
@@ -108,6 +109,7 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
         or header.source != data.get("source")
         or header.language != next_language
         or header.image != cover_s3_key
+        or header.verse_count != verse_count
         or cover_changed
     )
 
@@ -118,6 +120,7 @@ def ingest_poem(db: Session, poem_dir: Path) -> None:
     header.image = cover_s3_key
     header.image_sha256 = cover_sha256 if cover_s3_key else None
     header.language = next_language
+    header.verse_count = verse_count
     db.flush()
 
     content = db.query(PoemContent).filter_by(header_id=header.id).first()

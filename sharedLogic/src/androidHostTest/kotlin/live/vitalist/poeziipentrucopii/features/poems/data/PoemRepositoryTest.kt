@@ -24,7 +24,7 @@ class PoemRepositoryTest {
     private val sections = SectionLocalDataSource(db, Dispatchers.IO)
     private val local = PoemLocalDataSource(db, Dispatchers.IO)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val header = """{"poem_key":"p","title":"Titlu","image_url":"cover","image_sha256":"img"}"""
+    private val header = """{"poem_key":"p","title":"Titlu","verse_count":1,"image_url":"cover","image_sha256":"img"}"""
     private val requests = java.util.concurrent.CopyOnWriteArrayList<String>()
     private var offline = false
     private val client = HttpClient(MockEngine { request ->
@@ -70,6 +70,7 @@ class PoemRepositoryTest {
             assertEquals(listOf("/sync"), requests.sorted())
             val poem = restored.favoriteSection.first { it.poems.isNotEmpty() }.poems.single()
             assertEquals("Titlu", poem.title)
+            assertEquals(1, poem.verseCount)
             assertEquals("img", poem.imageSha256)
         }
     }

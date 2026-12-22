@@ -22,8 +22,18 @@
     <string name="home_greeting">Bună, micule poet!</string>
     <string name="home_title">Alege o poezie</string>
     <string name="home_listen_guide">Ascultă poeziile</string>
-    <string name="poems_count">%1$d poezii</string>
-    <string name="verses_count">%1$d versuri</string>
+    <string name="poems_count_with_de">%1$d de poezii</string>
+    <plurals name="poems_count">
+        <item quantity="one">%1$d poezie</item>
+        <item quantity="few">%1$d poezii</item>
+        <item quantity="other">%1$d poezii</item>
+    </plurals>
+    <string name="verses_count_with_de">%1$d de versuri</string>
+    <plurals name="verses_count">
+        <item quantity="one">%1$d vers</item>
+        <item quantity="few">%1$d versuri</item>
+        <item quantity="other">%1$d versuri</item>
+    </plurals>
     <string name="no_poems_available">Nu sunt poezii disponibile încă.</string>
 
     <!-- Poem Practice Screen -->

@@ -1,0 +1,1 @@
+ALTER TABLE poem_headers ADD COLUMN verse_count INTEGER;

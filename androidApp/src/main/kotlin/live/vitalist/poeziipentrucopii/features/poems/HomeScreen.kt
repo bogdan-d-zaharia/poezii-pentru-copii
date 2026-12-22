@@ -22,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,8 +46,6 @@ fun HomeScreen(
     val favoriteSection by repository.favoriteSection.collectAsState(
         initial = Section(sectionId = "favorites", title = "", poems = emptyList()),
     )
-
-    val verseCountFor: (String) -> Int = remember { { 0 } }
 
     Column(
         modifier = Modifier
@@ -116,7 +113,6 @@ fun HomeScreen(
             item(key = "favorite_poems") {
                 FavoritePoemsSection(
                     section = favoriteSection,
-                    verseCountFor = verseCountFor,
                     onPoemTap = onPoemTap,
                 )
             }
@@ -126,7 +122,6 @@ fun HomeScreen(
             ) { section ->
                 PoemSection(
                     section = section,
-                    verseCountFor = verseCountFor,
                     onPoemTap = onPoemTap,
                 )
             }

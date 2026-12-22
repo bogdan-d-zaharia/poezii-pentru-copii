@@ -12,6 +12,7 @@ class PoemHeaderOut(BaseModel):
     image_url: str | None = None
     image_sha256: str | None = None
     language: str
+    verse_count: int
     version: int
 
 

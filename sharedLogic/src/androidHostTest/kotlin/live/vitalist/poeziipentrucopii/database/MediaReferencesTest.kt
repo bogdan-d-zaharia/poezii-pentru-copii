@@ -54,7 +54,7 @@ class MediaReferencesTest {
         version: Long = 1,
     ) {
         local.saveDetail(
-            Poem_headers(key, key, null, null, null, cover, "ro", version),
+            Poem_headers(key, key, null, null, null, cover, "ro", version, 1),
             Poem_contents(key, "Vers", background),
             listOfNotNull(audio?.let { Poem_audios(key, "antonia", it, null) }),
         )

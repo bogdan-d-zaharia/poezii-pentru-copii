@@ -30,6 +30,7 @@ def to_header_out(header: PoemHeader) -> PoemHeaderOut:
         image_url=_sign_optional(header.image),
         image_sha256=header.image_sha256,
         language=header.language,
+        verse_count=header.verse_count,
         version=header.version,
     )
 

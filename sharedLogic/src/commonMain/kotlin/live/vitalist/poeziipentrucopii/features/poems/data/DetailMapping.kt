@@ -33,6 +33,7 @@ internal fun List<SelectDetail>.toDetail(): PoemDetail? {
         source = row.source,
         imageSha256 = row.image_sha256,
         version = row.version.toInt(),
+        verseCount = row.verse_count?.toInt(),
     )
     val audios = mapNotNull { it.toAudio() }
     return PoemDetail(header, PoemContent(row.poem, row.background_image_sha256, audios))

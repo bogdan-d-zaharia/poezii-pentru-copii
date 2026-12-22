@@ -25,7 +25,7 @@ class PoemLocalDataSourceTest {
     private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
     private val db = PoeziiDatabase(driver)
     private val local = PoemLocalDataSource(db, Dispatchers.IO)
-    private val header = Poem_headers("iarna", "Iarna", null, null, null, null, "ro", 1)
+    private val header = Poem_headers("iarna", "Iarna", null, null, null, null, "ro", 1, 1)
     private val content = Poem_contents("iarna", "Vers", null)
     private val audio = Poem_audios("iarna", "antonia", "aaa", "[1000]")
 

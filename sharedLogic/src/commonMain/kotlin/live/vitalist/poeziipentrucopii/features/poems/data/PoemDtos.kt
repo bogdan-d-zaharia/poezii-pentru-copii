@@ -14,6 +14,7 @@ data class PoemHeaderDto(
     @SerialName("image_sha256") val imageSha256: String? = null,
     val language: String = "ro",
     val version: Int = 1,
+    @SerialName("verse_count") val verseCount: Int? = null,
 )
 
 @Serializable

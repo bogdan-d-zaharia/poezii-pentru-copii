@@ -38,6 +38,15 @@ def _write_poem(
     (poem_dir / "poem.json").write_text(json.dumps(manifest), encoding="utf-8")
 
 
+def test_verse_count_ignores_blank_lines(db_session: Session, s3_bucket: str, tmp_path: Path):
+    _write_poem(tmp_path, poem_text=" A\r\n   \r\nB\n\nC\n")
+    ingest_poem(db_session, tmp_path)
+    assert db_session.query(PoemHeader).one().verse_count == 3
+    _write_poem(tmp_path, poem_text="A")
+    ingest_poem(db_session, tmp_path)
+    assert db_session.query(PoemHeader).one().verse_count == 1
+
+
 def test_ingest_idempotent_and_version_bumps(
     db_session: Session, s3_bucket: str, tmp_path: Path
 ) -> None:

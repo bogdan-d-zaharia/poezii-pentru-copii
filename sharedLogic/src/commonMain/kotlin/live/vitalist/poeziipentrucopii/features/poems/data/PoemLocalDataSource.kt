@@ -103,7 +103,7 @@ internal class PoemLocalDataSource(
     private suspend fun saveHeader(header: Poem_headers, isNew: Boolean) = with(header) {
         if (isNew) return@with poems.insertHeader(header)
         poems.updateHeader(
-            title, description, author, source, image_sha256, language, version, poem_key,
+            title, description, author, source, image_sha256, language, version, verse_count, poem_key,
         )
     }
 }

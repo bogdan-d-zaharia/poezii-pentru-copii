@@ -6,7 +6,8 @@ CREATE TABLE poem_headers (
     source TEXT,
     image_sha256 TEXT,
     language TEXT NOT NULL,
-    version INTEGER NOT NULL
+    version INTEGER NOT NULL,
+    verse_count INTEGER
 );
 
 CREATE TABLE poem_contents (
@@ -49,7 +50,7 @@ INSERT INTO poem_headers VALUES ?;
 updateHeader:
 UPDATE poem_headers
 SET title = :title, description = :description, author = :author, source = :source,
-    image_sha256 = :imageHash, language = :language, version = :version
+    image_sha256 = :imageHash, language = :language, version = :version, verse_count = :verseCount
 WHERE poem_key = :poemKey;
 
 deleteHeaderAtVersion:

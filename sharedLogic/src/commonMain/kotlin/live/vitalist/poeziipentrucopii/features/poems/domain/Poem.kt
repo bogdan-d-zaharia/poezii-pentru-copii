@@ -8,6 +8,7 @@ data class PoemHeader(
     val source: String? = null,
     val imageSha256: String? = null,
     val version: Int = 1,
+    val verseCount: Int? = null,
 )
 
 data class PoemAudio(

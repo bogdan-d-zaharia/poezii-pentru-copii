@@ -17,6 +17,7 @@ class PoemHeader(Base):
     image: Mapped[str | None] = mapped_column(String(250), nullable=True)
     image_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     language: Mapped[str] = mapped_column(String(10), default="ro")
+    verse_count: Mapped[int] = mapped_column(Integer, default=0)
     version: Mapped[int] = mapped_column(Integer, default=1)
 
     content: Mapped["PoemContent | None"] = relationship(
