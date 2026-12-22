@@ -16,7 +16,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import live.vitalist.poeziipentrucopii.core.storage.FileHandler
 import live.vitalist.poeziipentrucopii.database.PoeziiDatabase
 
 class PoemRepositoryTest {
@@ -41,17 +40,12 @@ class PoemRepositoryTest {
         }
         respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
     }) { install(ContentNegotiation) { json() } }
-    private val files = object : FileHandler {
-        override suspend fun loadJson(name: String) = """["p"]"""
-        override suspend fun saveJson(name: String, json: String) = error("Unexpected write")
-    }
-
     init {
         driver.execute(null, "PRAGMA foreign_keys = ON", 0)
         PoeziiDatabase.Schema.synchronous().create(driver)
     }
 
-    private fun repository() = PoemRepository(files, local, sections, scope, PoemApiClient("https://test", client))
+    private fun repository() = PoemRepository(local, sections, scope, PoemApiClient("https://test", client))
 
     @AfterTest
     fun close() {
@@ -67,13 +61,13 @@ class PoemRepositoryTest {
             repo.loadHome()
             repo.sections.first { it.firstOrNull()?.poems?.firstOrNull()?.imageSha256 == "img" }
             assertEquals("img", local.observeHeaders().first().single().image_sha256)
+            repo.addFavorite("p")
             val restored = repository()
             assertEquals(listOf("/poems", "/sections"), requests.sorted())
             restored.sections.first { it.singleOrNull()?.poems?.singleOrNull()?.poemId == "p" }
             requests.clear()
             restored.loadHome()
             assertEquals(listOf("/poems", "/sections"), requests.sorted())
-            restored.loadFavorites()
             val poem = restored.favoriteSection.first { it.poems.isNotEmpty() }.poems.single()
             assertEquals("Titlu", poem.title)
             assertEquals("img", poem.imageSha256)

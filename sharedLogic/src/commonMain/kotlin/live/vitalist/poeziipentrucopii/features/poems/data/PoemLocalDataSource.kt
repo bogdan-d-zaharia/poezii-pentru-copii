@@ -7,6 +7,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import live.vitalist.poeziipentrucopii.database.Poem_audios
 import live.vitalist.poeziipentrucopii.database.Poem_contents
@@ -19,6 +20,17 @@ internal class PoemLocalDataSource(
 ) {
     private val poems = db.poemsQueries
     private val details = db.detailsQueries
+
+    fun observeFavoriteIds() = db.favoritesQueries.selectFavoriteIds()
+        .asFlow().mapToList(dispatcher).map { it.toSet() }
+
+    suspend fun addFavorite(poemKey: String): Unit = withContext(dispatcher) {
+        db.favoritesQueries.addFavorite(poemKey)
+    }
+
+    suspend fun removeFavorite(poemKey: String): Unit = withContext(dispatcher) {
+        db.favoritesQueries.removeFavorite(poemKey)
+    }
 
     fun observeHeaders() = poems.selectHeaders()
         .asFlow().mapToList(dispatcher)

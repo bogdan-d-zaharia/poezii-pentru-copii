@@ -31,9 +31,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
             LaunchedEffect(repository) {
-                repository.loadFavorites()
-            }
-            LaunchedEffect(repository) {
                 runCatching { repository.loadHome() }
             }
             PoeziiTheme {

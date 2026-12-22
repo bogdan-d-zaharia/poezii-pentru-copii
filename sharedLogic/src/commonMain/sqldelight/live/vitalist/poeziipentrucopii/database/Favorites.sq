@@ -1,0 +1,8 @@
+selectFavoriteIds:
+SELECT poem_key FROM favorites ORDER BY poem_key;
+
+addFavorite:
+INSERT OR IGNORE INTO favorites (poem_key) VALUES (?);
+
+removeFavorite:
+DELETE FROM favorites WHERE poem_key = ?;
