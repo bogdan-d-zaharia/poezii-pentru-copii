@@ -1,6 +1,7 @@
 package live.vitalist.poeziipentrucopii.features.poems.data
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
@@ -24,6 +25,14 @@ internal class PoemLocalDataSource(
 
     fun observeDetail(poemKey: String) = details.selectDetail(poemKey)
         .asFlow().mapToList(dispatcher).distinctUntilChanged()
+
+    suspend fun isImageReferenced(sha256: String): Boolean = withContext(dispatcher) {
+        db.mediaQueries.isImageReferenced(sha256).awaitAsOne()
+    }
+
+    suspend fun isAudioReferenced(sha256: String): Boolean = withContext(dispatcher) {
+        db.mediaQueries.isAudioReferenced(sha256).awaitAsOne()
+    }
 
     suspend fun versions() = withContext(dispatcher) {
         poems.selectVersions().awaitAsList()

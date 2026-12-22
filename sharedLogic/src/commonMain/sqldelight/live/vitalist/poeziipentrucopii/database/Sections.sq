@@ -17,6 +17,9 @@ CREATE TABLE section_poems (
     PRIMARY KEY (section_key, poem_key)
 ) WITHOUT ROWID;
 
+CREATE UNIQUE INDEX idx_sections_order ON sections(order_index, section_key);
+CREATE INDEX idx_section_poems_order ON section_poems(section_key, order_index);
+
 selectSections:
 SELECT s.section_key, s.title, p.poem_key
 FROM sections AS s LEFT JOIN section_poems AS p ON p.section_key = s.section_key

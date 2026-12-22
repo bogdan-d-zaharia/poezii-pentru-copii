@@ -1,0 +1,11 @@
+isImageReferenced:
+SELECT EXISTS (
+    SELECT 1 FROM poem_headers WHERE image_sha256 = :hash
+    UNION ALL
+    SELECT 1 FROM poem_contents WHERE background_image_sha256 = :hash
+);
+
+isAudioReferenced:
+SELECT EXISTS (
+    SELECT 1 FROM poem_audios WHERE sha256 = :hash
+);

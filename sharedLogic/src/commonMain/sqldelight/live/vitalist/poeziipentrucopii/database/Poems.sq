@@ -27,6 +27,14 @@ CREATE TABLE favorites (
     poem_key TEXT NOT NULL PRIMARY KEY REFERENCES poem_headers(poem_key) ON DELETE CASCADE
 ) WITHOUT ROWID;
 
+CREATE INDEX idx_headers_image ON poem_headers(image_sha256)
+WHERE image_sha256 IS NOT NULL;
+
+CREATE INDEX idx_contents_background ON poem_contents(background_image_sha256)
+WHERE background_image_sha256 IS NOT NULL;
+
+CREATE INDEX idx_audios_sha256 ON poem_audios(sha256);
+
 selectHeaders:
 SELECT * FROM poem_headers ORDER BY poem_key;
 
