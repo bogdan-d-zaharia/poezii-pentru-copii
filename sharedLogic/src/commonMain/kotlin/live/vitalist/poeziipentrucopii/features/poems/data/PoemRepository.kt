@@ -2,10 +2,7 @@ package live.vitalist.poeziipentrucopii.features.poems.data
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import live.vitalist.poeziipentrucopii.features.sections.data.SectionLocalDataSource
-import live.vitalist.poeziipentrucopii.features.sections.domain.Section as SectionKeys
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,13 +38,19 @@ class PoemRepository internal constructor(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    suspend fun loadHome() = coroutineScope {
-        val sections = async { apiClient.getSections() }
-        local.saveHeaders(apiClient.getPoems().map { it.toLocalHeader() })
-        val snapshot = sections.await()
-        sectionStore.replaceSections(snapshot.version, snapshot.sections.map {
-            SectionKeys(it.sectionKey, it.title, it.poemKeys)
-        })
+    suspend fun loadHome() {
+        val request = SyncRequest(
+            sectionStore.version(),
+            local.versions().associate { it.poem_key to it.version },
+        )
+        val response = try {
+            apiClient.sync(request)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        local.applySync(response, sectionStore)
     }
 
     fun observePoemDetail(poemId: String): Flow<PoemDetail?> = local.observeDetail(poemId)

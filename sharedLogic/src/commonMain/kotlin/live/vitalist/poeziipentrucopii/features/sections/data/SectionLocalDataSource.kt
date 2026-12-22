@@ -26,14 +26,16 @@ internal class SectionLocalDataSource(
 
     suspend fun replaceSections(version: Long, sections: List<Section>) =
         withContext(dispatcher) {
-            db.transaction {
-                val current = queries.selectVersion().awaitAsOneOrNull()
-                if (current != null && current >= version) return@transaction
-                queries.clearSections()
-                sections.forEachIndexed { index, section -> insertSection(section, index) }
-                queries.saveVersion(version)
-            }
+            db.transaction { replaceInTransaction(version, sections) }
         }
+
+    internal suspend fun replaceInTransaction(version: Long, sections: List<Section>) {
+        val current = queries.selectVersion().awaitAsOneOrNull()
+        if (current != null && current >= version) return
+        queries.clearSections()
+        sections.forEachIndexed { index, section -> insertSection(section, index) }
+        queries.saveVersion(version)
+    }
 
     private suspend fun insertSection(section: Section, index: Int) {
         queries.insertSection(Sections(section.sectionKey, section.title, index.toLong()))

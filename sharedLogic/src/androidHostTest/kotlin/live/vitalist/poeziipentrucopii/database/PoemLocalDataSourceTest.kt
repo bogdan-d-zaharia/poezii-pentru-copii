@@ -15,6 +15,11 @@ import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import live.vitalist.poeziipentrucopii.features.poems.data.PoemLocalDataSource
+import live.vitalist.poeziipentrucopii.features.poems.data.PoemHeaderDto
+import live.vitalist.poeziipentrucopii.features.poems.data.SyncResponse
+import live.vitalist.poeziipentrucopii.features.sections.data.SectionLocalDataSource
+import live.vitalist.poeziipentrucopii.features.poems.data.Deleted
+import live.vitalist.poeziipentrucopii.features.poems.data.SectionsDto
 
 class PoemLocalDataSourceTest {
     private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
@@ -33,13 +38,31 @@ class PoemLocalDataSourceTest {
     fun close() = driver.close()
 
     @Test
-    fun headerRefreshPreservesCompletePoems() = runBlocking {
-        local.saveHeaders(listOf(header))
+    fun syncInvalidatesOldDetailsAndGuardsDeletionByVersion() = runBlocking {
+        val sections = SectionLocalDataSource(db, Dispatchers.IO)
+        local.saveDetail(header, content, listOf(audio))
+        local.addFavorite("iarna")
+        val fresh = PoemHeaderDto("iarna", "Nou", version = 2)
+        local.applySync(SyncResponse(poems = mapOf("iarna" to fresh)), sections)
         assertEquals(false, local.versions().single().has_content)
-        local.saveDetail(header, content, emptyList())
-        local.saveHeaders(listOf(header.copy(version = 2)))
-        assertEquals(listOf(header), local.observeHeaders().first())
-        assertEquals(true, local.versions().single().has_content)
+        assertEquals(false, local.isAudioReferenced("aaa"))
+        suspend fun delete(version: Long) =
+            local.applySync(SyncResponse(deleted = Deleted(mapOf("iarna" to version))), sections)
+        delete(1)
+        assertEquals(setOf("iarna"), local.observeFavoriteIds().first())
+        delete(2)
+        assertTrue(local.observeHeaders().first().isEmpty())
+        assertTrue(local.observeFavoriteIds().first().isEmpty())
+    }
+
+    @Test
+    fun failedHeaderRollsBackSectionsAndEarlierHeaders() = runBlocking {
+        val sections = SectionLocalDataSource(db, Dispatchers.IO)
+        val valid = PoemHeaderDto("iarna", "Iarna")
+        val invalid = SyncResponse(SectionsDto(1, emptyList()), mapOf("iarna" to valid, "bad" to valid))
+        assertFailsWith<IllegalArgumentException> { local.applySync(invalid, sections) }
+        assertNull(sections.version())
+        assertTrue(local.observeHeaders().first().isEmpty())
     }
 
     @Test

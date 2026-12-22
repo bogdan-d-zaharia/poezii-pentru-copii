@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
             LaunchedEffect(repository) {
-                runCatching { repository.loadHome() }
+                repository.loadHome()
             }
             PoeziiTheme {
                 AppRouter(repository = repository)

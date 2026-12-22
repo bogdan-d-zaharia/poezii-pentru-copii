@@ -20,3 +20,6 @@ INSERT INTO poem_audios VALUES ?;
 
 hasContent:
 SELECT EXISTS (SELECT 1 FROM poem_contents WHERE poem_key = ?);
+
+deleteContent:
+DELETE FROM poem_contents WHERE poem_key = ?;

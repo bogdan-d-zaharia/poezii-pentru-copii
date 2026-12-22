@@ -13,6 +13,8 @@ import live.vitalist.poeziipentrucopii.database.Poem_audios
 import live.vitalist.poeziipentrucopii.database.Poem_contents
 import live.vitalist.poeziipentrucopii.database.Poem_headers
 import live.vitalist.poeziipentrucopii.database.PoeziiDatabase
+import live.vitalist.poeziipentrucopii.features.sections.domain.Section
+import live.vitalist.poeziipentrucopii.features.sections.data.SectionLocalDataSource
 
 internal class PoemLocalDataSource(
     private val db: PoeziiDatabase,
@@ -54,29 +56,42 @@ internal class PoemLocalDataSource(
         poems.selectVersions().awaitAsList()
     }
 
-    suspend fun saveHeaders(headers: List<Poem_headers>) =
-        withContext(dispatcher) {
-            db.transaction {
-                val local = poems.selectVersions().awaitAsList().associateBy { it.poem_key }
-                for (header in headers) {
-                    val previous = local[header.poem_key]
-                    // A cached poem advances only together with its text and recordings.
-                    if (previous?.has_content == true) continue
-                    if (previous != null && previous.version >= header.version) continue
-                    saveHeader(header, previous == null)
+    suspend fun applySync(response: SyncResponse, sections: SectionLocalDataSource) = withContext(dispatcher) {
+        db.transaction {
+            response.sections?.let { snapshot ->
+                sections.replaceInTransaction(snapshot.version, snapshot.sections.map {
+                    Section(it.sectionKey, it.title, it.poemKeys)
+                })
+            }
+            val versions = if (response.poems.isEmpty()) emptyMap() else
+                poems.selectVersions().awaitAsList().associate { it.poem_key to it.version }
+            for ((key, header) in response.poems) {
+                require(key == header.poemKey)
+                val previous = versions[key]
+                if (previous != null && previous >= header.version) continue
+                if (previous != null) {
+                    details.deleteContent(key)
+                    details.deleteAudios(key)
                 }
+                saveHeader(header.toLocalHeader(), previous == null)
+            }
+            for ((key, version) in response.deleted?.poems.orEmpty()) {
+                poems.deleteHeaderAtVersion(key, version)
             }
         }
+    }
 
     suspend fun saveDetail(
         header: Poem_headers,
         content: Poem_contents,
         audios: List<Poem_audios>,
+        requireExisting: Boolean = false,
     ) = withContext(dispatcher) {
         val key = header.poem_key
         require(content.poem_key == key && audios.all { it.poem_key == key })
         db.transaction {
             val version = details.selectVersion(key).awaitAsOneOrNull()
+            if (requireExisting && version == null) return@transaction
             if (version != null && version > header.version) return@transaction
             saveHeader(header, version == null)
             details.saveContent(content)

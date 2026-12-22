@@ -45,7 +45,17 @@ data class PoemDetailDto(
 )
 
 @Serializable
-data class PoemSyncItemDto(
-    @SerialName("poem_key") val poemKey: String,
-    val version: Int,
+internal data class SyncRequest(
+    @SerialName("sections_version") val sectionsVersion: Long?,
+    @SerialName("poem_versions") val poemVersions: Map<String, Long>,
 )
+
+@Serializable
+internal data class SyncResponse(
+    val sections: SectionsDto? = null,
+    val poems: Map<String, PoemHeaderDto> = emptyMap(),
+    val deleted: Deleted? = null,
+)
+
+@Serializable
+internal data class Deleted(val poems: Map<String, Long>)

@@ -51,3 +51,6 @@ UPDATE poem_headers
 SET title = :title, description = :description, author = :author, source = :source,
     image_sha256 = :imageHash, language = :language, version = :version
 WHERE poem_key = :poemKey;
+
+deleteHeaderAtVersion:
+DELETE FROM poem_headers WHERE poem_key = ? AND version = ?;

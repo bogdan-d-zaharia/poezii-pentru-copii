@@ -14,6 +14,7 @@ internal suspend fun PoemLocalDataSource.saveDetail(detail: PoemDetailDto) {
     val key = detail.header.poemKey
     saveDetail(
         header = detail.header.toLocalHeader(),
+        requireExisting = true,
         content = Poem_contents(key, detail.poem, detail.backgroundImageSha256),
         audios = detail.audios.map { audio ->
             val timestamps = audio.verseEndMs?.let { Json.encodeToString(it) }

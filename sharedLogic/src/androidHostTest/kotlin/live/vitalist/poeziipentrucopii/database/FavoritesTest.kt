@@ -13,14 +13,22 @@ import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import live.vitalist.poeziipentrucopii.features.poems.data.PoemLocalDataSource
+import live.vitalist.poeziipentrucopii.features.poems.data.PoemHeaderDto
+import live.vitalist.poeziipentrucopii.features.poems.data.SyncResponse
+import live.vitalist.poeziipentrucopii.features.sections.data.SectionLocalDataSource
 
 class FavoritesTest {
     private val file = Files.createTempFile("favorites", ".db")
     private val url = "jdbc:sqlite:$file?foreign_keys=on"
     private val driver = JdbcSqliteDriver(url)
-    private val local = PoemLocalDataSource(PoeziiDatabase(driver), Dispatchers.IO)
+    private val db = PoeziiDatabase(driver)
+    private val local = PoemLocalDataSource(db, Dispatchers.IO)
+    private val sections = SectionLocalDataSource(db, Dispatchers.IO)
 
-    private val poem = Poem_headers("iarna", "Iarna", null, null, null, null, "ro", 1)
+    private val poem = PoemHeaderDto("iarna", "Iarna")
+
+    private suspend fun save(header: PoemHeaderDto) =
+        local.applySync(SyncResponse(poems = mapOf("iarna" to header)), sections)
 
     init {
         PoeziiDatabase.Schema.synchronous().create(driver)
@@ -34,10 +42,10 @@ class FavoritesTest {
 
     @Test
     fun favoriteSurvivesHeaderUpdateAndReopeningDatabase() = runBlocking {
-        local.saveHeaders(listOf(poem))
+        save(poem)
         local.addFavorite("iarna")
         val updated = poem.copy(title = "Titlu nou", version = 2)
-        local.saveHeaders(listOf(updated))
+        save(updated)
         driver.close()
         JdbcSqliteDriver(url).use { reopened ->
             val source = PoemLocalDataSource(PoeziiDatabase(reopened), Dispatchers.IO)
@@ -47,7 +55,7 @@ class FavoritesTest {
 
     @Test
     fun observesAddAndRemoveWithoutDuplicates() = runBlocking {
-        local.saveHeaders(listOf(poem))
+        save(poem)
         withTimeout(5000) {
             val ids = local.observeFavoriteIds().produceIn(this)
             assertTrue(ids.receive().isEmpty())
