@@ -33,10 +33,3 @@ class PoemDetailOut(BaseModel):
     background_image_url: str | None = None
     background_image_sha256: str | None = None
     audios: list[PoemAudioOut]
-
-
-class PoemSyncItem(BaseModel):
-    """Lightweight version entry for mobile offline cache synchronization."""
-
-    poem_key: str
-    version: int

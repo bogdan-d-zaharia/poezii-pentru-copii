@@ -13,27 +13,27 @@ def test_ordered_membership_and_independent_versions(client: TestClient, db_sess
     db_session.commit()
     winter = SectionOut(section_key="winter", title="Winter", poem_keys=["b", "a"])
     popular = SectionOut(section_key="popular", title="Popular", poem_keys=["a"])
-    assert client.get("/sections/version").json() == {"version": 0}
+    assert client.post("/sync", json={}).json()["sections"]["version"] == 0
     ingest_sections(db_session, [winter, popular])
     ingest_sections(db_session, [winter, popular])
-    assert client.get("/sections").json() == {
+    assert client.post("/sync", json={}).json()["sections"] == {
         "version": 1, "sections": [winter.model_dump(), popular.model_dump()]
     }
     winter.poem_keys.reverse()
     ingest_sections(db_session, [winter, popular])
-    assert client.get("/sections/version").json() == {"version": 2}
+    assert client.post("/sync", json={}).json()["sections"]["version"] == 2
     ingest_sections(db_session, [popular, winter])
-    assert client.get("/sections/version").json() == {"version": 3}
+    assert client.post("/sync", json={}).json()["sections"]["version"] == 3
     popular.title = "Top"
     ingest_sections(db_session, [popular, winter])
-    assert client.get("/sections/version").json() == {"version": 4}
+    assert client.post("/sync", json={}).json()["sections"]["version"] == 4
     assert a.version == b.version == 1
     a.version += 1
     db_session.commit()
-    assert client.get("/sections/version").json() == {"version": 4}
+    assert client.post("/sync", json={}).json()["sections"]["version"] == 4
     ingest_sections(db_session, [])
-    assert client.get("/sections").json() == {"version": 5, "sections": []}
-    assert len(client.get("/poems").json()) == 2
+    assert client.post("/sync", json={}).json()["sections"] == {"version": 5, "sections": []}
+    assert len(client.post("/sync", json={}).json()["poems"]) == 2
 
 
 def test_invalid_manifest_preserves_sections(client: TestClient, db_session: Session):
@@ -44,7 +44,7 @@ def test_invalid_manifest_preserves_sections(client: TestClient, db_session: Ses
         with pytest.raises(ValueError):
             ingest_sections(db_session, [invalid])
         db_session.rollback()
-    assert client.get("/sections").json() == {"version": 1, "sections": [section.model_dump()]}
+    assert client.post("/sync", json={}).json()["sections"] == {"version": 1, "sections": [section.model_dump()]}
 
 
 def test_removed_sections_sync_route(client: TestClient):

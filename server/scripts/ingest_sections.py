@@ -47,9 +47,13 @@ def ingest_sections(db: Session, sections: list[SectionOut]) -> None:
     db.commit()
 
 
+def load_sections(manifest: Path) -> list[SectionOut]:
+    return TypeAdapter(list[SectionOut]).validate_json(manifest.read_bytes())
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Replace the complete ordered sections collection.")
     parser.add_argument("manifest", type=Path)
-    items = TypeAdapter(list[SectionOut]).validate_json(parser.parse_args().manifest.read_bytes())
+    items = load_sections(parser.parse_args().manifest)
     with SessionLocal() as session:
         ingest_sections(session, items)

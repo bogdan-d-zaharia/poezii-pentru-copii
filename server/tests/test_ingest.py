@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from app.models.poem import PoemAudio, PoemHeader
 from app.services.s3 import get_s3_client
-from scripts.ingest import ingest_poem
+from scripts.ingest_poems import ingest_poem
 
 
 def _write_poem(

@@ -56,11 +56,17 @@ Minimal `poem.json` example:
 }
 ```
 
-Ingest all poems (or a single poem folder) into S3 and PostgreSQL:
+Ingest poems and then sections from the content directory:
 
 ```powershell
 docker compose cp content api:/tmp/content
-docker compose exec -T api python scripts/ingest.py /tmp/content/poems
+docker compose exec -T api python scripts/ingest.py /tmp/content
+```
+
+To run either step separately, pass a poem folder or its parent to the first command, or the section manifest to the second.
+
+```powershell
+docker compose exec -T api python scripts/ingest_poems.py /tmp/content/poems
 docker compose exec -T api python scripts/ingest_sections.py /tmp/content/sections.json
 ```
 
@@ -71,12 +77,8 @@ docker compose exec -T api python scripts/ingest_sections.py /tmp/content/sectio
 
 ## API Endpoints
 
-- `GET /sections/version` returns the collection version.
-- `GET /sections` returns the version and ordered sections with poem keys only.
-
-- `GET /health` — liveness check
-- `GET /poems?q=...&lang=ro` — list or search poem headers (`title`, `author`, `description`)
-- `GET /poems/sync?lang=ro` — lightweight `{poem_key, version}` list for offline cache sync
+- `GET /health` checks liveness.
+- `POST /sync` accepts `{}` for initial loading or a version map such as `{"sections_version": 2, "poem_versions": {"iarna": 1}}`. It returns all sections when their version changes, new or updated headers in `poems`, and removed keys with their client versions in `deleted.poems`. Unchanged groups are omitted. Android searches the saved headers locally.
 - `GET /poems/{poem_key}` — full poem text, signed background URL, and voice list with signed audio URLs + `verse_end_ms`
 
 ## Production Deployment (VPS + Host Nginx + SSL)

@@ -10,7 +10,3 @@ class SectionOut(BaseModel):
 class SectionsOut(BaseModel):
     version: int
     sections: list[SectionOut]
-
-
-class SectionsVersionOut(BaseModel):
-    version: int
