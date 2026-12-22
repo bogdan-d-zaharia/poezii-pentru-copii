@@ -1,58 +1,79 @@
 package live.vitalist.poeziipentrucopii.features.poems.data
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import live.vitalist.poeziipentrucopii.features.sections.data.SectionLocalDataSource
+import live.vitalist.poeziipentrucopii.features.sections.domain.Section as SectionKeys
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import live.vitalist.poeziipentrucopii.core.storage.FileHandler
-import live.vitalist.poeziipentrucopii.features.poems.domain.PoemAudio
-import live.vitalist.poeziipentrucopii.features.poems.domain.PoemContent
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemDetail
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemHeader
 import live.vitalist.poeziipentrucopii.features.poems.domain.Section
 
-class PoemRepository(
+class PoemRepository internal constructor(
     private val fileHandler: FileHandler,
+    private val local: PoemLocalDataSource,
+    private val sectionStore: SectionLocalDataSource,
+    scope: CoroutineScope,
     private val apiClient: PoemApiClient = PoemApiClient(),
 ) {
     private val favoritesMutex = Mutex()
     private val _favoriteIds = MutableStateFlow<Set<String>>(emptySet())
     val favoriteIds: StateFlow<Set<String>> = _favoriteIds.asStateFlow()
 
-    private val _sections = MutableStateFlow<List<Section>>(emptyList())
-    val sections: StateFlow<List<Section>> = _sections.asStateFlow()
+    private val headersById = local.observeHeaders().map { rows ->
+        rows.associate { it.poem_key to it.toDomain() }
+    }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
-    private val _headersById = MutableStateFlow<Map<String, PoemHeader>>(emptyMap())
+    val sections = combine(sectionStore.observeSections(), headersById) { rows, headers ->
+        rows.groupBy { it.section_key }.map { (key, members) ->
+            Section(key, members.first().title, members.mapNotNull { headers[it.poem_key] })
+        }
+    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     private var favoritesLoaded = false
 
-    suspend fun refreshSections(lang: String? = null) {
-        val loaded = apiClient.getSections(lang).map { it.toDomain() }
-        _sections.value = loaded
-        _headersById.value = loaded
-            .flatMap { it.poems }
-            .associateBy { it.poemId }
+    suspend fun loadHome() = coroutineScope {
+        val sections = async { apiClient.getSections() }
+        local.saveHeaders(apiClient.getPoems().map { it.toLocalHeader() })
+        val snapshot = sections.await()
+        sectionStore.replaceSections(snapshot.version, snapshot.sections.map {
+            SectionKeys(it.sectionKey, it.title, it.poemKeys)
+        })
     }
 
-    suspend fun getPoemDetail(poemId: String): PoemDetail {
-        return apiClient.getPoem(poemId).toDomain()
+    fun observePoemDetail(poemId: String): Flow<PoemDetail?> = local.observeDetail(poemId)
+        .map { it.toDetail() }
+        .onStart { loadDetailIfMissing(poemId) }
+
+    private suspend fun loadDetailIfMissing(poemId: String) {
+        if (local.hasContent(poemId)) return
+        val fresh = try {
+            apiClient.getPoem(poemId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        if (fresh.header.poemKey == poemId) local.saveDetail(fresh)
     }
 
-    suspend fun downloadAudio(audio: PoemAudio): ByteArray = apiClient.downloadBytes(audio.audioUrl)
-
-    fun getHeader(poemId: String): PoemHeader {
-        return _headersById.value[poemId]
-            ?: throw IllegalArgumentException("Unknown poem header: $poemId")
-    }
-
-    val favoriteSection: Flow<Section> = combine(favoriteIds, _headersById) { ids, headers ->
+    val favoriteSection: Flow<Section> = combine(favoriteIds, headersById) { ids, headers ->
         Section(
             sectionId = FAVORITES_SECTION_ID,
             title = FAVORITES_SECTION_TITLE,
@@ -60,7 +81,7 @@ class PoemRepository(
         )
     }
 
-    val searchedPoems: Flow<List<PoemHeader>> = combine(searchQuery, _headersById) { raw, headers ->
+    val searchedPoems: Flow<List<PoemHeader>> = combine(searchQuery, headersById) { raw, headers ->
         val query = raw.trim().lowercase()
         if (query.isEmpty()) return@combine emptyList()
         headers.values.filter { header ->
@@ -117,38 +138,6 @@ class PoemRepository(
     private fun encodeIds(ids: Set<String>): String {
         return ids.joinToString(prefix = "[", postfix = "]", separator = ",") { "\"$it\"" }
     }
-
-    private fun SectionDto.toDomain(): Section = Section(
-        sectionId = sectionKey,
-        title = title,
-        poems = poems.map { it.toDomain() },
-    )
-
-    private fun PoemHeaderDto.toDomain(): PoemHeader = PoemHeader(
-        poemId = poemKey,
-        title = title,
-        description = description,
-        author = author,
-        source = source,
-        imageUrl = imageUrl,
-        version = version,
-    )
-
-    private fun PoemDetailDto.toDomain(): PoemDetail = PoemDetail(
-        header = header.toDomain(),
-        content = PoemContent(
-            poem = poem,
-            backgroundImageUrl = backgroundImageUrl,
-            audios = audios.map { it.toDomain() },
-        ),
-    )
-
-    private fun PoemAudioDto.toDomain(): PoemAudio = PoemAudio(
-        voiceId = voiceId,
-        audioUrl = audioUrl,
-        sha256 = sha256,
-        verseEndMs = verseEndMs ?: emptyList(),
-    )
 
     companion object {
         private const val FAVORITES_FILE_NAME = "favorite_poem_ids"

@@ -6,20 +6,19 @@ data class PoemHeader(
     val description: String? = null,
     val author: String? = null,
     val source: String? = null,
-    val imageUrl: String? = null,
+    val imageSha256: String? = null,
     val version: Int = 1,
 )
 
 data class PoemAudio(
     val voiceId: String,
-    val audioUrl: String,
     val sha256: String,
     val verseEndMs: List<Int> = emptyList(),
 )
 
 data class PoemContent(
     val poem: String,
-    val backgroundImageUrl: String? = null,
+    val backgroundImageSha256: String? = null,
     val audios: List<PoemAudio> = emptyList(),
 )
 

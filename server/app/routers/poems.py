@@ -30,6 +30,7 @@ def _to_header_out(header: PoemHeader) -> PoemHeaderOut:
         author=header.author,
         source=header.source,
         image_url=_sign_optional(header.image),
+        image_sha256=header.image_sha256,
         language=header.language,
         version=header.version,
     )
@@ -99,5 +100,6 @@ def get_poem(poem_key: str, db: Session = Depends(get_db)) -> PoemDetailOut:
         header=_to_header_out(header),
         poem=header.content.poem,
         background_image_url=_sign_optional(header.content.background_image),
+        background_image_sha256=header.content.background_image_sha256,
         audios=[_to_audio_out(audio) for audio in header.audios],
     )

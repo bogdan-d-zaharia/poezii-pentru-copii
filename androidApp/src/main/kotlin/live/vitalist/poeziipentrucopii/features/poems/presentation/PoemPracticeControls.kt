@@ -67,7 +67,7 @@ fun PoemPracticeDock(
     isListening: Boolean,
     selectedVerseCount: Int,
     onSelectVerseCount: (Int) -> Unit,
-    onRepeat: () -> Unit,
+    onRepeat: (() -> Unit)?,
     onMicClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -121,7 +121,7 @@ fun PoemPracticeDock(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(
+                if (onRepeat != null) IconButton(
                     onClick = onRepeat,
                     modifier = Modifier
                         .size(56.dp)

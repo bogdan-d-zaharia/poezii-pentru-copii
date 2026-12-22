@@ -7,10 +7,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import live.vitalist.poeziipentrucopii.core.routing.AppRouter
-import live.vitalist.poeziipentrucopii.core.storage.AndroidFileHandler
 import live.vitalist.poeziipentrucopii.features.poems.data.PoemApiClient
-import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
+import live.vitalist.poeziipentrucopii.features.poems.data.createPoemRepository
 import live.vitalist.poeziipentrucopii.ui.theme.PoeziiTheme
 
 class MainActivity : ComponentActivity() {
@@ -22,14 +22,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            val repository = remember {
-                PoemRepository(
-                    fileHandler = AndroidFileHandler(filesDir),
+            val scope = rememberCoroutineScope()
+            val repository = remember(scope) {
+                createPoemRepository(
+                    context = applicationContext,
+                    scope = scope,
                     apiClient = PoemApiClient(baseUrl = BuildConfig.API_BASE_URL),
                 )
             }
             LaunchedEffect(repository) {
                 repository.loadFavorites()
+            }
+            LaunchedEffect(repository) {
+                runCatching { repository.loadHome() }
             }
             PoeziiTheme {
                 AppRouter(repository = repository)

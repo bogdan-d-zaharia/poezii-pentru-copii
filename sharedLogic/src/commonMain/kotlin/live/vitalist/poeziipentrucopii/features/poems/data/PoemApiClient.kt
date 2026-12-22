@@ -13,11 +13,7 @@ class PoemApiClient(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val httpClient: HttpClient = defaultHttpClient(),
 ) {
-    suspend fun getSections(lang: String? = null): List<SectionDto> {
-        return httpClient.get("$baseUrl/sections") {
-            if (lang != null) parameter("lang", lang)
-        }.body()
-    }
+    suspend fun getSections(): SectionsDto = httpClient.get("$baseUrl/sections").body()
 
     suspend fun getPoems(query: String? = null, lang: String? = null): List<PoemHeaderDto> {
         return httpClient.get("$baseUrl/poems") {

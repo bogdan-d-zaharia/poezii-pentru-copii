@@ -69,6 +69,7 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
         }
         getByName("androidHostTest").dependencies {
+            implementation(libs.ktor.client.mock)
             implementation(libs.sqldelight.sqlite)
         }
         iosMain.dependencies {

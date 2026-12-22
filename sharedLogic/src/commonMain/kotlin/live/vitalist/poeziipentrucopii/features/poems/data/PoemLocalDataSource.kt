@@ -21,7 +21,7 @@ internal class PoemLocalDataSource(
     private val details = db.detailsQueries
 
     fun observeHeaders() = poems.selectHeaders()
-        .asFlow().mapToList(dispatcher).distinctUntilChanged()
+        .asFlow().mapToList(dispatcher)
 
     fun observeDetail(poemKey: String) = details.selectDetail(poemKey)
         .asFlow().mapToList(dispatcher).distinctUntilChanged()
@@ -32,6 +32,10 @@ internal class PoemLocalDataSource(
 
     suspend fun isAudioReferenced(sha256: String): Boolean = withContext(dispatcher) {
         db.mediaQueries.isAudioReferenced(sha256).awaitAsOne()
+    }
+
+    suspend fun hasContent(poemKey: String) = withContext(dispatcher) {
+        details.hasContent(poemKey).awaitAsOne()
     }
 
     suspend fun versions() = withContext(dispatcher) {

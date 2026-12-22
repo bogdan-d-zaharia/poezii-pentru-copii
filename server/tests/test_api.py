@@ -1,4 +1,5 @@
 import json
+from hashlib import sha256
 from pathlib import Path
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -59,6 +60,7 @@ def test_sections_and_search(client: TestClient, db_session: Session, tmp_path: 
     found = client.get("/poems", params={"q": "Coșbuc"}).json()
     assert len(found) == 1
     assert found[0]["poem_key"] == "iarna"
+    assert found[0]["image_sha256"] == sha256(b"png-cover").hexdigest()
 
 
 def test_sync_and_detail_with_presigned_urls(
@@ -73,6 +75,8 @@ def test_sync_and_detail_with_presigned_urls(
     assert detail["poem"] == "Vers 1\nVers 2"
     assert "X-Amz-Signature" in detail["header"]["image_url"]
     assert "X-Amz-Signature" in detail["background_image_url"]
+    assert detail["header"]["image_sha256"] == sha256(b"png-cover").hexdigest()
+    assert detail["background_image_sha256"] == sha256(b"png-bg").hexdigest()
     assert len(detail["audios"]) == 1
     assert detail["audios"][0]["verse_end_ms"] == [1200, 2500]
     assert "X-Amz-Signature" in detail["audios"][0]["audio_url"]
@@ -82,6 +86,16 @@ def test_sync_and_detail_with_presigned_urls(
     assert s3.get_object(Bucket=s3_bucket, Key=audio_key)["Body"].read() == b"audio-iarna"
     assert s3.get_object(Bucket=s3_bucket, Key="images/iarna/cover.png")["Body"].read() == b"png-cover"
     assert s3.get_object(Bucket=s3_bucket, Key="images/iarna/bg.png")["Body"].read() == b"png-bg"
+
+
+def test_missing_images_have_null_hashes(client: TestClient, db_session: Session, tmp_path: Path) -> None:
+    manifest = {"poem_key": "iarna", "title": "Iarna", "poem": "Vers 1"}
+    (tmp_path / "poem.json").write_text(json.dumps(manifest), encoding="utf-8")
+    ingest_poem(db_session, tmp_path)
+
+    detail = client.get("/poems/iarna").json()
+    assert detail["header"]["image_sha256"] is None
+    assert detail["background_image_sha256"] is None
 
 
 def test_get_missing_poem_returns_404(client: TestClient) -> None:

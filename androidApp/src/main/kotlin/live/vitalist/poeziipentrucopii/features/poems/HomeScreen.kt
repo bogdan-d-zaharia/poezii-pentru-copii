@@ -20,7 +20,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -44,10 +43,6 @@ fun HomeScreen(
     onPoemTap: (PoemHeader) -> Unit,
     onAudioGuideTap: () -> Unit = {},
 ) {
-    LaunchedEffect(repository) {
-        runCatching { repository.refreshSections() }
-    }
-
     val sections by repository.sections.collectAsState()
     val favoriteSection by repository.favoriteSection.collectAsState(
         initial = Section(sectionId = "favorites", title = "", poems = emptyList()),

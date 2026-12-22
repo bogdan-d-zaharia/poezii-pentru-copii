@@ -10,6 +10,7 @@ class PoemHeaderOut(BaseModel):
     author: str | None = None
     source: str | None = None
     image_url: str | None = None
+    image_sha256: str | None = None
     language: str
     version: int
 
@@ -30,6 +31,7 @@ class PoemDetailOut(BaseModel):
     header: PoemHeaderOut
     poem: str
     background_image_url: str | None = None
+    background_image_sha256: str | None = None
     audios: list[PoemAudioOut]
 
 

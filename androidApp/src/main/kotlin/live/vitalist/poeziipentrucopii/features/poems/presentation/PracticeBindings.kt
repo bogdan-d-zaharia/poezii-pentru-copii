@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -19,8 +18,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
 import live.vitalist.poeziipentrucopii.R
 import live.vitalist.poeziipentrucopii.core.speech.data.AndroidSpeechInput
-import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
-import live.vitalist.poeziipentrucopii.features.poems.domain.PoemAudio
 import live.vitalist.poeziipentrucopii.features.poems.presentation.controllers.PracticeError
 import live.vitalist.poeziipentrucopii.features.poems.presentation.controllers.PracticeController
 
@@ -30,22 +27,16 @@ private fun Context.canRecord() =
 @Composable
 internal fun rememberPracticeController(
     poem: String,
-    audio: PoemAudio?,
-    repository: PoemRepository,
     snackbar: SnackbarHostState,
     onHeard: ((Int, String) -> Unit)?,
 ): PracticeController {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val playback = remember(audio, repository, context) {
-        audio?.let { VersePlayback(context.cacheDir, it, repository) }
-    }
-    val controller = remember(poem, playback, context) {
+    val controller = remember(poem, context) {
         PracticeController(
             scope = scope,
             verses = poem.lines().map(String::trim).filter(String::isNotEmpty),
-            ends = audio?.verseEndMs.orEmpty(),
-            play = playback?.let { it::play },
+            ends = emptyList(),
             speech = AndroidSpeechInput(context),
             canListen = context::canRecord,
             onError = { result ->
@@ -68,10 +59,8 @@ internal fun rememberPracticeController(
         onDispose {
             lifecycle.removeObserver(observer)
             controller.stop()
-            playback?.release()
         }
     }
-    LaunchedEffect(controller) { controller.replay() }
     return controller
 }
 

@@ -34,16 +34,11 @@ fun PoemScreen(
     var detail by remember(poemId) { mutableStateOf<PoemDetail?>(null) }
     var isLoading by remember(poemId) { mutableStateOf(true) }
 
-    LaunchedEffect(poemId) {
-        isLoading = true
-        detail = try {
-            repository.getPoemDetail(poemId)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
+    LaunchedEffect(poemId, repository) {
+        repository.observePoemDetail(poemId).collect {
+            detail = it
+            isLoading = false
         }
-        isLoading = false
     }
 
     if (isLoading) {
@@ -73,7 +68,6 @@ fun PoemScreen(
     key(poemId) {
         PoemPractice(
             detail = loaded,
-            repository = repository,
             snackbar = snackbar,
             isFavorite = favorite,
             onBack = onBack,
