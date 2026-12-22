@@ -17,7 +17,7 @@ CREATE TABLE poem_contents (
 );
 
 CREATE TABLE poem_audios (
-    poem_key TEXT NOT NULL REFERENCES poem_headers(poem_key) ON DELETE CASCADE,
+    poem_key TEXT NOT NULL REFERENCES poem_contents(poem_key) ON DELETE CASCADE,
     voice_id TEXT NOT NULL,
     sha256 TEXT NOT NULL,
     verse_end_ms TEXT,

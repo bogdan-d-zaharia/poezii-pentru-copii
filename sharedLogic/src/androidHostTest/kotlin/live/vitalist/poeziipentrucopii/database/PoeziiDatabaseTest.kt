@@ -46,6 +46,8 @@ class PoeziiDatabaseTest {
     @Test
     fun allowsDistinctRecordingsForOneVoice() {
         val first = "INSERT INTO poem_audios VALUES ('iarna', 'antonia', 'aaa', NULL)"
+        assertFailsWith<SQLException> { execute(first) }
+        execute("INSERT INTO poem_contents VALUES ('iarna', 'Vers', NULL)")
         execute(first)
         execute("INSERT INTO poem_audios VALUES ('iarna', 'antonia', 'bbb', NULL)")
         assertFailsWith<SQLException> { execute(first) }
@@ -65,6 +67,26 @@ class PoeziiDatabaseTest {
         assertEquals(0L, count("favorites"))
         assertEquals(0L, count("poem_contents"))
         assertEquals(0L, count("poem_audios"))
+    }
+
+    @Test
+    fun migrationKeepsRecordingsUntilContentIsDeleted() {
+        execute("DROP TABLE poem_audios")
+        execute("""
+            CREATE TABLE poem_audios (
+                poem_key TEXT REFERENCES poem_headers(poem_key) ON DELETE CASCADE,
+                voice_id TEXT, sha256 TEXT, verse_end_ms TEXT,
+                PRIMARY KEY (poem_key, voice_id, sha256)
+            )
+        """)
+        execute("INSERT INTO favorites VALUES ('iarna')")
+        execute("INSERT INTO poem_contents VALUES ('iarna', 'Vers', NULL)")
+        execute("INSERT INTO poem_audios VALUES ('iarna', 'antonia', 'aaa', NULL)")
+        PoeziiDatabase.Schema.synchronous().migrate(driver, 2, 3)
+        assertEquals(1L, count("poem_audios"))
+        execute("DELETE FROM poem_contents")
+        assertEquals(0L, count("poem_audios"))
+        assertEquals(1L, count("favorites"))
     }
 
     private fun execute(sql: String) {

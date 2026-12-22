@@ -1,0 +1,14 @@
+ALTER TABLE poem_audios RENAME TO old_poem_audios;
+
+CREATE TABLE poem_audios (
+    poem_key TEXT NOT NULL REFERENCES poem_contents(poem_key) ON DELETE CASCADE,
+    voice_id TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    verse_end_ms TEXT,
+    PRIMARY KEY (poem_key, voice_id, sha256)
+);
+
+INSERT INTO poem_audios SELECT poem_key, voice_id, sha256, verse_end_ms FROM old_poem_audios;
+DROP TABLE old_poem_audios;
+
+CREATE INDEX idx_audios_sha256 ON poem_audios(sha256);

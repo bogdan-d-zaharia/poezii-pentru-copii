@@ -25,6 +25,7 @@ import live.vitalist.poeziipentrucopii.ui.theme.AppColors
 
 @Composable
 internal fun PracticeLayout(
+    imageKey: String?,
     verses: List<String>,
     verseState: (Int) -> VerseState,
     snackbar: SnackbarHostState,
@@ -38,7 +39,7 @@ internal fun PracticeLayout(
         snackbarHost = { SnackbarHost(hostState = snackbar) },
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
-            PoemImage(imageKey = null)
+            PoemImage(imageKey = imageKey)
             Box(
                 modifier = Modifier
                     .fillMaxSize()

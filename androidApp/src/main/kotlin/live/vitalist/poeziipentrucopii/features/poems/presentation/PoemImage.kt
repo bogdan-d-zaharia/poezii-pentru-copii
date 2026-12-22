@@ -10,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
+import live.vitalist.poeziipentrucopii.features.poems.data.poemMediaFile
 import live.vitalist.poeziipentrucopii.R
 
 @Composable
@@ -18,9 +20,9 @@ fun PoemImage(
     imageKey: String?,
     modifier: Modifier = Modifier,
 ) {
-    if (imageKey != null && imageKey.startsWith("http")) {
+    if (imageKey != null && imageKey.length == 64) {
         AsyncImage(
-            model = imageKey,
+            model = LocalContext.current.poemMediaFile(imageKey),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = modifier.fillMaxSize(),

@@ -8,6 +8,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import live.vitalist.poeziipentrucopii.features.poems.domain.PoemAudio
+import live.vitalist.poeziipentrucopii.features.poems.data.poemMediaFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -27,16 +32,25 @@ private fun Context.canRecord() =
 @Composable
 internal fun rememberPracticeController(
     poem: String,
+    audio: PoemAudio?,
     snackbar: SnackbarHostState,
     onHeard: ((Int, String) -> Unit)?,
 ): PracticeController {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val controller = remember(poem, context) {
+    val playback = remember(poem, audio, context) {
+        audio?.let {
+            VersePlayback(context.cacheDir, it) { hash ->
+                withContext(Dispatchers.IO) { context.poemMediaFile(hash).readBytes() }
+            }
+        }
+    }
+    val controller = remember(poem, playback, context) {
         PracticeController(
             scope = scope,
             verses = poem.lines().map(String::trim).filter(String::isNotEmpty),
-            ends = emptyList(),
+            ends = audio?.verseEndMs.orEmpty(),
+            play = playback?.let { it::play },
             speech = AndroidSpeechInput(context),
             canListen = context::canRecord,
             onError = { result ->
@@ -59,8 +73,10 @@ internal fun rememberPracticeController(
         onDispose {
             lifecycle.removeObserver(observer)
             controller.stop()
+            playback?.release()
         }
     }
+    LaunchedEffect(controller) { if (playback != null) controller.replay() }
     return controller
 }
 

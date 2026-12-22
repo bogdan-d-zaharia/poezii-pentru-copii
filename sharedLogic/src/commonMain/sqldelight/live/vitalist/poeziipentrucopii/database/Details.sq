@@ -12,9 +12,6 @@ SELECT version FROM poem_headers WHERE poem_key = ?;
 saveContent:
 INSERT OR REPLACE INTO poem_contents VALUES ?;
 
-deleteAudios:
-DELETE FROM poem_audios WHERE poem_key = ?;
-
 insertAudio:
 INSERT INTO poem_audios VALUES ?;
 

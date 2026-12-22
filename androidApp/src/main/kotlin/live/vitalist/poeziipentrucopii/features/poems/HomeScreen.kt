@@ -89,13 +89,14 @@ fun HomeScreen(
             }
         }
 
+        val syncFailed by repository.syncFailed.collectAsState()
         if (sections.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(R.string.no_poems_available),
+                    text = stringResource(if (syncFailed) R.string.poem_content_error else R.string.no_poems_available),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppColors.DarkOnSurfaceVariant,
                 )

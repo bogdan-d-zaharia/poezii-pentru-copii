@@ -71,7 +71,6 @@ internal class PoemLocalDataSource(
                 if (previous != null && previous >= header.version) continue
                 if (previous != null) {
                     details.deleteContent(key)
-                    details.deleteAudios(key)
                 }
                 saveHeader(header.toLocalHeader(), previous == null)
             }
@@ -95,7 +94,6 @@ internal class PoemLocalDataSource(
             if (version != null && version > header.version) return@transaction
             saveHeader(header, version == null)
             details.saveContent(content)
-            details.deleteAudios(key)
             for (audio in audios) details.insertAudio(audio)
         }
     }

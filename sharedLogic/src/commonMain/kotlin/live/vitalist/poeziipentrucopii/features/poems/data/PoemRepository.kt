@@ -11,7 +11,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.withLock
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemDetail
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemHeader
 import live.vitalist.poeziipentrucopii.features.poems.domain.Section
@@ -20,7 +23,8 @@ class PoemRepository internal constructor(
     private val local: PoemLocalDataSource,
     private val sectionStore: SectionLocalDataSource,
     scope: CoroutineScope,
-    private val apiClient: PoemApiClient = PoemApiClient(),
+    private val apiClient: PoemApiClient,
+    private val media: MediaCache,
 ) {
     val favoriteIds = local.observeFavoriteIds()
         .stateIn(scope, SharingStarted.Eagerly, emptySet())
@@ -38,35 +42,50 @@ class PoemRepository internal constructor(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    private val _syncFailed = MutableStateFlow(false)
+    val syncFailed = _syncFailed.asStateFlow()
+
     suspend fun loadHome() {
-        val request = SyncRequest(
-            sectionStore.version(),
-            local.versions().associate { it.poem_key to it.version },
-        )
-        val response = try {
-            apiClient.sync(request)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            return
+        _syncFailed.value = !updateMedia {
+            val request = SyncRequest(
+                sectionStore.version(),
+                local.versions().associate { it.poem_key to it.version },
+            )
+            val response = apiClient.sync(request)
+            for (header in response.poems.values) media.fetch(header.imageSha256, header.imageUrl)
+            local.applySync(response, sectionStore)
         }
-        local.applySync(response, sectionStore)
     }
 
-    fun observePoemDetail(poemId: String): Flow<PoemDetail?> = local.observeDetail(poemId)
-        .map { it.toDetail() }
-        .onStart { loadDetailIfMissing(poemId) }
+    fun observePoemDetail(poemId: String): Flow<PoemDetail?> = flow {
+        local.observeDetail(poemId).collect { rows ->
+            val saved = rows.toDetail()
+            if (saved != null) {
+                emit(saved)
+                return@collect
+            }
+            updateMedia {
+                if (local.hasContent(poemId)) return@updateMedia
+                val fresh = apiClient.getPoem(poemId)
+                require(fresh.header.poemKey == poemId)
+                media.fetchPoem(fresh)
+                local.saveDetail(fresh)
+            }
+            emit(local.observeDetail(poemId).first().toDetail())
+        }
+    }.distinctUntilChanged()
 
-    private suspend fun loadDetailIfMissing(poemId: String) {
-        if (local.hasContent(poemId)) return
-        val fresh = try {
-            apiClient.getPoem(poemId)
+    private suspend fun updateMedia(block: suspend () -> Unit): Boolean = MediaCache.writes.withLock {
+        try {
+            block()
+            true
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            return
+            false
+        } finally {
+            media.store.prune { local.isImageReferenced(it) || local.isAudioReferenced(it) }
         }
-        if (fresh.header.poemKey == poemId) local.saveDetail(fresh)
     }
 
     val favoriteSection: Flow<Section> = combine(favoriteIds, headersById) { ids, headers ->

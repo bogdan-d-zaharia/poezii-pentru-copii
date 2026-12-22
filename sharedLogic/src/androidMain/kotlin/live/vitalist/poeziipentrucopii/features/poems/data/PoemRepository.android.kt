@@ -17,5 +17,6 @@ fun createPoemRepository(context: Context, apiClient: PoemApiClient, scope: Coro
         SectionLocalDataSource(db, Dispatchers.IO),
         scope,
         apiClient,
+        MediaCache(AndroidMediaStore(context.noBackupFilesDir, java.io.File(context.cacheDir, "pcm")), apiClient),
     )
 }

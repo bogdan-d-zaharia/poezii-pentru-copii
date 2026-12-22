@@ -36,8 +36,10 @@ internal fun PoemPractice(
         lastHeard = text
         transcript[index] = text
     }
+    val audio = detail.content.audios.firstOrNull { it.voiceId == "antonia" }
+        ?: detail.content.audios.firstOrNull()
     val controller = rememberPracticeController(
-        detail.content.poem, snackbar, if (debug) record else null,
+        detail.content.poem, audio, snackbar, if (debug) record else null,
     )
     val state by controller.state.collectAsState()
     val listening = state.phase == PracticePhase.LISTENING
@@ -51,6 +53,7 @@ internal fun PoemPractice(
     val onMic = rememberMicAction(controller, snackbar)
 
     PracticeLayout(
+        imageKey = detail.content.backgroundImageSha256 ?: detail.header.imageSha256,
         verses = controller.verses,
         verseState = state::verseState,
         snackbar = snackbar,
@@ -71,7 +74,7 @@ internal fun PoemPractice(
                     }
                     controller.select(size)
                 },
-                onRepeat = null,
+                onRepeat = if (audio == null) null else controller::replay,
                 onMicClick = onMic,
             )
         },

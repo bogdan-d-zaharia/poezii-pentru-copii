@@ -38,7 +38,7 @@
 
     <!-- Poem Practice Screen -->
     <string name="poem_unavailable">Poezia nu este disponibilă</string>
-    <string name="poem_content_error">Textul poeziei nu a putut fi încărcat.</string>
+    <string name="poem_content_error">Conținutul nu a putut fi încărcat.</string>
     <string name="hint_listening_verse">Ascultă versul…</string>
     <string name="hint_speak_verse">Rostește versul luminat</string>
     <string name="hint_listening_mic">Te ascult…</string>
