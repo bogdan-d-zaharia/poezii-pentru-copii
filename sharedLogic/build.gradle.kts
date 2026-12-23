@@ -68,6 +68,7 @@ kotlin {
             implementation(libs.ktor.serialization.kotlinx.json)
         }
         androidMain.dependencies {
+            implementation(libs.androidx.datastore.preferences)
             implementation(libs.sqldelight.android)
             implementation(libs.ktor.client.okhttp)
         }

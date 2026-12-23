@@ -68,12 +68,15 @@ internal abstract class PoemRepositoryFixture {
 
     private val api = PoemApiClient("https://test", client)
     protected val files = java.nio.file.Files.createTempDirectory("poem-media-test").toFile()
+    protected var connected = true
+    private var preference = live.vitalist.poeziipentrucopii.features.poems.domain.DownloadMode.ONLINE_CACHED
     protected var wifi = false
     protected var freeBytes: Long? = null
     protected val store = AndroidMediaStore(files, files) { freeBytes?.plus(64L - files.resolve("poem-media.reserve").length()) ?: it.usableSpace }
     protected fun repository(capacity: Long = 64) = PoemRepository(
         local, sections, scope, api, MediaCache(store, api, 500),
         TemporaryStorage(local, store, capacity), onWifi = { wifi },
+        online = { connected }, readMode = { preference }, writeMode = { preference = it },
     )
 
     @AfterTest

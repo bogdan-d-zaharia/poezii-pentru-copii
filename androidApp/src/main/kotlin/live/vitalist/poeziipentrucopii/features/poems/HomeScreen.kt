@@ -10,13 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,11 +20,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import live.vitalist.poeziipentrucopii.R
+import live.vitalist.poeziipentrucopii.features.settings.SettingsButton
 import live.vitalist.poeziipentrucopii.features.poems.data.PoemRepository
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemHeader
 import live.vitalist.poeziipentrucopii.features.poems.domain.Section
@@ -40,7 +35,6 @@ import live.vitalist.poeziipentrucopii.ui.theme.AppColors
 fun HomeScreen(
     repository: PoemRepository,
     onPoemTap: (PoemHeader) -> Unit,
-    onAudioGuideTap: () -> Unit = {},
 ) {
     val sections by repository.sections.collectAsState()
     val favoriteSection by repository.favoriteSection.collectAsState(
@@ -73,30 +67,16 @@ fun HomeScreen(
                 )
             }
 
-            IconButton(
-                onClick = onAudioGuideTap,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(AppColors.DarkSurfaceContainerHigh),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_volume_up),
-                    contentDescription = stringResource(R.string.home_listen_guide),
-                    tint = AppColors.DarkOnSurface,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+            SettingsButton(repository)
         }
 
-        val syncFailed by repository.syncFailed.collectAsState()
         if (sections.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(if (syncFailed) R.string.poem_content_error else R.string.no_poems_available),
+                    text = stringResource(R.string.no_poems_available),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppColors.DarkOnSurfaceVariant,
                 )

@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
             LaunchedEffect(repository) {
-                repository.loadHome()
+                repository.initialize()
             }
             PoeziiTheme {
                 AppRouter(repository = repository)
