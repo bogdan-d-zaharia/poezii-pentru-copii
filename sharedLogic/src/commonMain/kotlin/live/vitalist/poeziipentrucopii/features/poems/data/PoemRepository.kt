@@ -1,6 +1,8 @@
 package live.vitalist.poeziipentrucopii.features.poems.data
 
+import live.vitalist.poeziipentrucopii.features.poems.domain.DownloadMode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CoroutineScope
 import live.vitalist.poeziipentrucopii.features.sections.data.SectionLocalDataSource
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +28,46 @@ class PoemRepository internal constructor(
     private val apiClient: PoemApiClient,
     private val media: MediaCache,
     private val temporary: TemporaryStorage = TemporaryStorage(local, media.store),
+    private val onWifi: () -> Boolean = { false },
 ) {
+    var downloadMode = DownloadMode.ONLINE_CACHED
+        private set
+
+    suspend fun setDownloadMode(mode: DownloadMode) {
+        MediaCache.writes.withLock {
+            if (mode != DownloadMode.ONLINE_ONLY) {
+                local.keepAllDetails()
+                temporary.restoreReserve()
+            }
+            downloadMode = mode
+        }
+        downloadMissing()
+    }
+
+    private fun canPrefetch() = when (downloadMode) {
+        DownloadMode.OFFLINE_FULLY -> true
+        DownloadMode.OFFLINE_WIFI_ONLY -> onWifi()
+        else -> false
+    }
+
+    private suspend fun downloadMissing() {
+        if (!canPrefetch()) return
+        val retry = mutableListOf<String>()
+        for (row in local.versions()) {
+            if (row.has_content) continue
+            if (!canPrefetch()) return
+            when (loadDetails(row.poem_key, prefetch = true)) {
+                MediaResult.FULL -> return
+                MediaResult.OK -> continue
+                MediaResult.FAILED -> retry.add(row.poem_key)
+            }
+        }
+        for (key in retry) {
+            if (!canPrefetch()) return
+            if (loadDetails(key, prefetch = true) == MediaResult.FULL) return
+        }
+    }
+
     val favoriteIds = local.observeFavoriteIds()
         .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
@@ -47,7 +88,7 @@ class PoemRepository internal constructor(
     val syncFailed = _syncFailed.asStateFlow()
 
     suspend fun loadHome() {
-        _syncFailed.value = !updateMedia {
+        _syncFailed.value = updateMedia {
             val request = SyncRequest(
                 sectionStore.version(),
                 local.versions().associate { it.poem_key to it.version },
@@ -55,13 +96,11 @@ class PoemRepository internal constructor(
             val response = apiClient.sync(request)
             for (header in response.poems.values) media.fetch(header.imageSha256, header.imageUrl)
             local.applySync(response, sectionStore)
-        }
+        } != MediaResult.OK
+        if (!_syncFailed.value) downloadMissing()
     }
 
-    fun observePoemDetail(poemId: String): Flow<PoemDetail?> =
-        observePoemDetail(poemId, temporaryOnly = false)
-
-    internal fun observePoemDetail(poemId: String, temporaryOnly: Boolean): Flow<PoemDetail?> = flow {
+    fun observePoemDetail(poemId: String): Flow<PoemDetail?> = flow {
         temporary.open(poemId)
         try {
             local.observeDetail(poemId).collect { rows ->
@@ -70,7 +109,7 @@ class PoemRepository internal constructor(
                     emit(saved)
                     return@collect
                 }
-                loadDetails(poemId, temporaryOnly)
+                loadDetails(poemId)
                 emit(local.observeDetail(poemId).first().toDetail())
             }
         } finally {
@@ -78,22 +117,37 @@ class PoemRepository internal constructor(
         }
     }.distinctUntilChanged()
 
-    private suspend fun loadDetails(poemId: String, temporaryOnly: Boolean) = updateMedia {
+    private suspend fun loadDetails(poemId: String, prefetch: Boolean = false) = updateMedia {
+        if (prefetch && !canPrefetch()) return@updateMedia
         if (local.hasContent(poemId)) return@updateMedia
-        val fresh = apiClient.getPoem(poemId)
-        require(fresh.header.poemKey == poemId)
-        media.fetchPoem(fresh, if (temporaryOnly) temporary else null)
-        if (temporaryOnly) temporary.save(fresh) else local.saveDetail(fresh)
+        var temporaryOnly = downloadMode == DownloadMode.ONLINE_ONLY
+        val detail = withTimeoutOrNull(media.timeoutMs) {
+            val fresh = apiClient.getPoem(poemId)
+            require(fresh.header.poemKey == poemId)
+            try {
+                media.fetchPoem(fresh, if (temporaryOnly) temporary else null)
+            } catch (e: MediaStorageFull) {
+                if (prefetch || temporaryOnly) throw e
+                temporaryOnly = true
+                media.fetchPoem(fresh, temporary)
+            }
+            fresh
+        } ?: error("Poem download timed out")
+        if (temporaryOnly) temporary.save(detail) else local.saveDetail(detail)
     }
 
-    private suspend fun updateMedia(block: suspend () -> Unit): Boolean = MediaCache.writes.withLock {
+    private enum class MediaResult { OK, FAILED, FULL }
+
+    private suspend fun updateMedia(block: suspend () -> Unit): MediaResult = MediaCache.writes.withLock {
         try {
             block()
-            true
+            MediaResult.OK
+        } catch (_: MediaStorageFull) {
+            MediaResult.FULL
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            false
+            MediaResult.FAILED
         } finally {
             media.store.prune { local.isImageReferenced(it) || local.isAudioReferenced(it) }
             temporary.restoreReserve()

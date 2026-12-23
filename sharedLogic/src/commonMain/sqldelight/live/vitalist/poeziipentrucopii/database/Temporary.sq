@@ -5,6 +5,9 @@ CREATE TABLE temporary_details (
 
 CREATE INDEX idx_temporary_details_last_access ON temporary_details(last_access);
 
+keepAll:
+DELETE FROM temporary_details;
+
 markTemporary:
 INSERT INTO temporary_details(poem_key, last_access)
 VALUES (?, (SELECT COALESCE(MAX(last_access), 0) + 1 FROM temporary_details));

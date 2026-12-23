@@ -1,5 +1,6 @@
 package live.vitalist.poeziipentrucopii.features.poems.data
 
+import live.vitalist.poeziipentrucopii.features.poems.domain.DownloadMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -57,9 +58,10 @@ internal class PoemRepositoryTest : PoemRepositoryFixture() {
     fun temporaryDownloadReservesOnlyUnusedSpaceAndKeepsCoverPermanent() = runBlocking {
         val repo = repository()
         repo.loadHome()
+        repo.setDownloadMode(DownloadMode.ONLINE_ONLY)
         val reserve = files.resolve("poem-media.reserve")
         assertEquals(64L, reserve.length())
-        checkNotNull(repo.observePoemDetail("p", temporaryOnly = true).first())
+        checkNotNull(repo.observePoemDetail("p").first())
         assertEquals(setOf(hash("bg"), hash("a")), local.temporaryFiles().getValue("p").toSet())
         assertEquals(61L, reserve.length())
     }
@@ -67,8 +69,9 @@ internal class PoemRepositoryTest : PoemRepositoryFixture() {
     @Test
     fun oversizedDownloadKeepsHeaderAndReleasesStagedFiles() = runBlocking {
         val repo = repository(capacity = 2)
+        repo.setDownloadMode(DownloadMode.ONLINE_ONLY)
         repo.loadHome()
-        assertNull(repo.observePoemDetail("p", temporaryOnly = true).first())
+        assertNull(repo.observePoemDetail("p").first())
         assertFalse(local.hasContent("p"))
         assertTrue(store.contains(hash("img")))
         assertFalse(store.contains(hash("bg")))

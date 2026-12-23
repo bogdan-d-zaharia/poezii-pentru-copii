@@ -63,6 +63,7 @@ internal class AndroidMediaStore(
                     val count = source.readAvailable(buffer)
                     if (count < 0) break
                     written += count
+                    if (limit == null && availableBytes(dir) < count) throw MediaStorageFull()
                     if (limit != null) {
                         if (written > limit) throw MediaTooLarge()
                         if (written - count < initial) resizeReserve(reserve, (initial - written).coerceAtLeast(0))
@@ -72,7 +73,14 @@ internal class AndroidMediaStore(
                         }
                     }
                     digest.update(buffer, 0, count)
-                    out.write(buffer, 0, count)
+                    try {
+                        out.write(buffer, 0, count)
+                    } catch (e: java.io.IOException) {
+                        if (limit == null && (availableBytes(dir) < count || e.message?.contains("ENOSPC") == true)) {
+                            throw MediaStorageFull()
+                        }
+                        throw e
+                    }
                 }
             }
             check(digest.digest().toHexString() == hash) { "Invalid media digest" }

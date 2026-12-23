@@ -25,6 +25,8 @@ internal abstract class PoemRepositoryFixture {
     private val header = """{"poem_key":"p","title":"Titlu","verse_count":1,"image_url":"https://media/img","image_sha256":"${hash("img")}"}"""
     protected val requests = java.util.concurrent.CopyOnWriteArrayList<String>()
     protected var offline = false
+    protected var mediaDelay = 0L
+    protected var failuresRemaining = 0
     protected var corrupt: String? = null
     protected var extraRecording = ""
     protected val downloads = java.util.concurrent.CopyOnWriteArrayList<String>()
@@ -39,11 +41,17 @@ internal abstract class PoemRepositoryFixture {
             check(!offline)
             val name = request.url.encodedPath.removePrefix("/")
             downloads.add(name)
+            delay(mediaDelay)
             return@MockEngine respond(if (name == corrupt) "corrupt" else name)
         }
         requests.add(request.url.encodedPath)
         if (offline) error("Offline")
+        if (request.url.encodedPath == "/poems/p" && failuresRemaining > 0) {
+            failuresRemaining--
+            error("Download failed")
+        }
         val body = when (request.url.encodedPath) {
+            "/poems/q" -> """{"header":{"poem_key":"q","title":"Q"},"poem":"Vers","audios":[]}"""
             "/sync" -> if (versionsAreCurrent(request)) "{}" else """{"sections":{"version":1,"sections":[{"section_key":"s","title":"Test","poem_keys":["p"]}]},
                 "poems":{"p":$header}}"""
             "/poems/p" -> """{"header":$header,"poem":"Vers","background_image_url":"https://media/bg","background_image_sha256":"${hash("bg")}",
@@ -60,10 +68,12 @@ internal abstract class PoemRepositoryFixture {
 
     private val api = PoemApiClient("https://test", client)
     protected val files = java.nio.file.Files.createTempDirectory("poem-media-test").toFile()
-    protected val store = AndroidMediaStore(files, files)
+    protected var wifi = false
+    protected var freeBytes: Long? = null
+    protected val store = AndroidMediaStore(files, files) { freeBytes?.plus(64L - files.resolve("poem-media.reserve").length()) ?: it.usableSpace }
     protected fun repository(capacity: Long = 64) = PoemRepository(
         local, sections, scope, api, MediaCache(store, api, 500),
-        TemporaryStorage(local, store, capacity),
+        TemporaryStorage(local, store, capacity), onWifi = { wifi },
     )
 
     @AfterTest

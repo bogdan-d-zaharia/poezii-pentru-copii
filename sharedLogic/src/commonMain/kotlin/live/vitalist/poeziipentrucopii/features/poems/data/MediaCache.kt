@@ -18,12 +18,13 @@ internal interface MediaStore {
     suspend fun prune(referenced: suspend (String) -> Boolean)
 }
 
+internal class MediaStorageFull : Exception()
 internal class MediaTooLarge : Exception()
 
 internal class MediaCache(
     val store: MediaStore,
     private val api: PoemApiClient,
-    private val timeoutMs: Long = 10_000,
+    val timeoutMs: Long = 10_000,
 ) {
     // Shared by repositories across Activity recreation. Never prune a pending write.
     companion object {
@@ -55,6 +56,8 @@ internal class MediaCache(
                 try {
                     api.download(url) { store.write(hash, it, limit, evict) }
                     break
+                } catch (e: MediaStorageFull) {
+                    throw e
                 } catch (e: MediaTooLarge) {
                     throw e
                 } catch (e: CancellationException) {

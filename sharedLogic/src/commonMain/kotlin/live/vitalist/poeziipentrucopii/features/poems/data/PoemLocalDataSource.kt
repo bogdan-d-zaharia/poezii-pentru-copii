@@ -23,6 +23,10 @@ internal class PoemLocalDataSource(
     private val poems = db.poemsQueries
     private val details = db.detailsQueries
 
+    suspend fun keepAllDetails() = withContext(dispatcher) {
+        db.temporaryQueries.keepAll()
+    }
+
     suspend fun touchTemporary(key: String) = withContext(dispatcher) {
         db.temporaryQueries.touch(key)
     }
