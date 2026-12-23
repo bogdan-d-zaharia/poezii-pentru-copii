@@ -25,6 +25,7 @@ class PoemRepository internal constructor(
     scope: CoroutineScope,
     private val apiClient: PoemApiClient,
     private val media: MediaCache,
+    private val temporary: TemporaryStorage = TemporaryStorage(local, media.store),
 ) {
     val favoriteIds = local.observeFavoriteIds()
         .stateIn(scope, SharingStarted.Eagerly, emptySet())
@@ -57,23 +58,33 @@ class PoemRepository internal constructor(
         }
     }
 
-    fun observePoemDetail(poemId: String): Flow<PoemDetail?> = flow {
-        local.observeDetail(poemId).collect { rows ->
-            val saved = rows.toDetail()
-            if (saved != null) {
-                emit(saved)
-                return@collect
+    fun observePoemDetail(poemId: String): Flow<PoemDetail?> =
+        observePoemDetail(poemId, temporaryOnly = false)
+
+    internal fun observePoemDetail(poemId: String, temporaryOnly: Boolean): Flow<PoemDetail?> = flow {
+        temporary.open(poemId)
+        try {
+            local.observeDetail(poemId).collect { rows ->
+                val saved = rows.toDetail()
+                if (saved != null) {
+                    emit(saved)
+                    return@collect
+                }
+                loadDetails(poemId, temporaryOnly)
+                emit(local.observeDetail(poemId).first().toDetail())
             }
-            updateMedia {
-                if (local.hasContent(poemId)) return@updateMedia
-                val fresh = apiClient.getPoem(poemId)
-                require(fresh.header.poemKey == poemId)
-                media.fetchPoem(fresh)
-                local.saveDetail(fresh)
-            }
-            emit(local.observeDetail(poemId).first().toDetail())
+        } finally {
+            temporary.close(poemId)
         }
     }.distinctUntilChanged()
+
+    private suspend fun loadDetails(poemId: String, temporaryOnly: Boolean) = updateMedia {
+        if (local.hasContent(poemId)) return@updateMedia
+        val fresh = apiClient.getPoem(poemId)
+        require(fresh.header.poemKey == poemId)
+        media.fetchPoem(fresh, if (temporaryOnly) temporary else null)
+        if (temporaryOnly) temporary.save(fresh) else local.saveDetail(fresh)
+    }
 
     private suspend fun updateMedia(block: suspend () -> Unit): Boolean = MediaCache.writes.withLock {
         try {
@@ -85,6 +96,7 @@ class PoemRepository internal constructor(
             false
         } finally {
             media.store.prune { local.isImageReferenced(it) || local.isAudioReferenced(it) }
+            temporary.restoreReserve()
         }
     }
 

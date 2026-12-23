@@ -23,6 +23,24 @@ internal class PoemLocalDataSource(
     private val poems = db.poemsQueries
     private val details = db.detailsQueries
 
+    suspend fun touchTemporary(key: String) = withContext(dispatcher) {
+        db.temporaryQueries.touch(key)
+    }
+
+    suspend fun evictTemporary(key: String) = withContext(dispatcher) {
+        db.temporaryQueries.evict(key)
+    }
+
+    suspend fun temporaryFiles() = withContext(dispatcher) {
+        val files = linkedMapOf<String, MutableSet<String>>()
+        for (row in db.temporaryQueries.orderedFiles().awaitAsList()) {
+            val hashes = files.getOrPut(row.poem_key) { mutableSetOf() }
+            row.background_image_sha256?.let(hashes::add)
+            row.sha256?.let(hashes::add)
+        }
+        files
+    }
+
     fun observeFavoriteIds() = db.favoritesQueries.selectFavoriteIds()
         .asFlow().mapToList(dispatcher).map { it.toSet() }
 
@@ -85,6 +103,7 @@ internal class PoemLocalDataSource(
         content: Poem_contents,
         audios: List<Poem_audios>,
         requireExisting: Boolean = false,
+        temporary: Boolean = false,
     ) = withContext(dispatcher) {
         val key = header.poem_key
         require(content.poem_key == key && audios.all { it.poem_key == key })
@@ -95,6 +114,7 @@ internal class PoemLocalDataSource(
             saveHeader(header, version == null)
             details.saveContent(content)
             for (audio in audios) details.insertAudio(audio)
+            if (temporary) db.temporaryQueries.markTemporary(key)
         }
     }
 

@@ -50,6 +50,9 @@ kotlin {
         androidResources {
             enable = true
         }
+        withDeviceTestBuilder {}.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
         withHostTest {
             isIncludeAndroidResources = true
         }
@@ -67,6 +70,9 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.sqldelight.android)
             implementation(libs.ktor.client.okhttp)
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.testRunner)
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.ktor.client.mock)

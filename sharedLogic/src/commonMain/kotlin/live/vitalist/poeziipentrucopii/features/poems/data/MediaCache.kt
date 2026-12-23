@@ -8,9 +8,17 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal interface MediaStore {
     suspend fun contains(hash: String): Boolean
-    suspend fun write(hash: String, source: ByteReadChannel)
+    suspend fun sizes(hashes: Set<String>): Map<String, Long>
+    suspend fun reserve(bytes: Long)
+    suspend fun remove(hash: String): Long
+    suspend fun write(
+        hash: String, source: ByteReadChannel, limit: Long? = null,
+        evict: (suspend () -> Boolean)? = null,
+    )
     suspend fun prune(referenced: suspend (String) -> Boolean)
 }
+
+internal class MediaTooLarge : Exception()
 
 internal class MediaCache(
     val store: MediaStore,
@@ -22,21 +30,33 @@ internal class MediaCache(
         val writes = Mutex()
     }
 
-    suspend fun fetchPoem(detail: PoemDetailDto) {
+    suspend fun fetchPoem(detail: PoemDetailDto, temporary: TemporaryStorage? = null) {
         fetch(detail.header.imageSha256, detail.header.imageUrl)
-        fetch(detail.backgroundImageSha256, detail.backgroundImageUrl)
-        for (audio in detail.audios) fetch(audio.sha256, audio.audioUrl)
+        val files = mutableMapOf<String, String?>()
+        detail.backgroundImageSha256?.let { files[it] = detail.backgroundImageUrl }
+        for (audio in detail.audios) files[audio.sha256] = audio.audioUrl
+        val protected = files.keys + listOfNotNull(detail.header.imageSha256)
+        var remaining = temporary?.capacity
+        for ((hash, url) in files) {
+            fetch(hash, url, remaining) { temporary?.evictOldest(protected) == true }
+            if (remaining != null) {
+                remaining -= store.sizes(setOf(hash)).getValue(hash)
+                if (remaining < 0) throw MediaTooLarge()
+            }
+        }
     }
 
-    suspend fun fetch(hash: String?, url: String?) {
+    suspend fun fetch(hash: String?, url: String?, limit: Long? = null, evict: (suspend () -> Boolean)? = null) {
         if (hash == null || store.contains(hash)) return
         requireNotNull(url)
         val success = withTimeoutOrNull(timeoutMs) {
             var wait = 250L
             while (true) {
                 try {
-                    api.download(url) { store.write(hash, it) }
+                    api.download(url) { store.write(hash, it, limit, evict) }
                     break
+                } catch (e: MediaTooLarge) {
+                    throw e
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

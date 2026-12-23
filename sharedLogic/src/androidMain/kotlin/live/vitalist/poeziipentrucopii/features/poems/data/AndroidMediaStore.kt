@@ -19,12 +19,34 @@ private fun mediaFile(root: File, hash: String): File {
     return File(File(root, "poem-media"), hash)
 }
 
-internal class AndroidMediaStore(private val root: File, private val pcm: File) : MediaStore {
+internal class AndroidMediaStore(
+    private val root: File,
+    private val pcm: File,
+    private val availableBytes: (File) -> Long = { it.usableSpace },
+) : MediaStore {
+    override suspend fun sizes(hashes: Set<String>) = withContext(Dispatchers.IO) {
+        hashes.associateWith { mediaFile(root, it).length() }
+    }
+
+    override suspend fun reserve(bytes: Long) = withContext(Dispatchers.IO) {
+        resizeReserve(File(root, "poem-media.reserve"), bytes)
+    }
+
     override suspend fun contains(hash: String) = withContext(Dispatchers.IO) {
         mediaFile(root, hash).isFile
     }
 
-    override suspend fun write(hash: String, source: ByteReadChannel) = withContext(Dispatchers.IO) {
+    override suspend fun remove(hash: String) = withContext(Dispatchers.IO) {
+        val file = mediaFile(root, hash)
+        val bytes = file.length()
+        if (!file.delete()) return@withContext 0L
+        File(pcm, "$hash.f32").delete()
+        bytes
+    }
+
+    override suspend fun write(
+        hash: String, source: ByteReadChannel, limit: Long?, evict: (suspend () -> Boolean)?,
+    ) = withContext(Dispatchers.IO) {
         val target = mediaFile(root, hash)
         val dir = checkNotNull(target.parentFile)
         check(dir.isDirectory || dir.mkdirs())
@@ -32,11 +54,23 @@ internal class AndroidMediaStore(private val root: File, private val pcm: File) 
         try {
             val digest = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(32 * 1024)
+            val reserve = File(root, "poem-media.reserve")
+            val initial = reserve.length()
+            var written = 0L
             temp.outputStream().use { out ->
                 while (true) {
                     currentCoroutineContext().ensureActive()
                     val count = source.readAvailable(buffer)
                     if (count < 0) break
+                    written += count
+                    if (limit != null) {
+                        if (written > limit) throw MediaTooLarge()
+                        if (written - count < initial) resizeReserve(reserve, (initial - written).coerceAtLeast(0))
+                        while (availableBytes(dir) < count) {
+                            if (evict?.invoke() != true) throw java.io.IOException("Insufficient media storage")
+                            currentCoroutineContext().ensureActive()
+                        }
+                    }
                     digest.update(buffer, 0, count)
                     out.write(buffer, 0, count)
                 }
@@ -54,8 +88,7 @@ internal class AndroidMediaStore(private val root: File, private val pcm: File) 
             val hash = file.name
             if (hash.endsWith(".part")) file.delete()
             if (!sha256.matches(hash) || referenced(hash)) continue
-            file.delete()
-            File(pcm, "$hash.f32").delete()
+            remove(hash)
         }
     }
 }

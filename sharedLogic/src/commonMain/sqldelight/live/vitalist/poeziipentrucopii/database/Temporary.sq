@@ -1,0 +1,26 @@
+CREATE TABLE temporary_details (
+    poem_key TEXT NOT NULL PRIMARY KEY REFERENCES poem_contents(poem_key) ON DELETE CASCADE,
+    last_access INTEGER NOT NULL
+) WITHOUT ROWID;
+
+CREATE INDEX idx_temporary_details_last_access ON temporary_details(last_access);
+
+markTemporary:
+INSERT INTO temporary_details(poem_key, last_access)
+VALUES (?, (SELECT COALESCE(MAX(last_access), 0) + 1 FROM temporary_details));
+
+touch:
+UPDATE temporary_details
+SET last_access = (SELECT MAX(last_access) + 1 FROM temporary_details)
+WHERE poem_key = ?;
+
+evict:
+DELETE FROM poem_contents
+WHERE poem_key = :key AND EXISTS (SELECT 1 FROM temporary_details WHERE poem_key = :key);
+
+orderedFiles:
+SELECT t.poem_key, c.background_image_sha256, a.sha256
+FROM temporary_details AS t
+JOIN poem_contents AS c ON c.poem_key = t.poem_key
+LEFT JOIN poem_audios AS a ON a.poem_key = t.poem_key
+ORDER BY t.last_access, t.poem_key;

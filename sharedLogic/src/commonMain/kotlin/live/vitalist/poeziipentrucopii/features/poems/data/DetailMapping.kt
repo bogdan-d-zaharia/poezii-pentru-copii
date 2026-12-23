@@ -10,11 +10,15 @@ import live.vitalist.poeziipentrucopii.features.poems.domain.PoemContent
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemDetail
 import live.vitalist.poeziipentrucopii.features.poems.domain.PoemHeader
 
-internal suspend fun PoemLocalDataSource.saveDetail(detail: PoemDetailDto) {
+internal suspend fun PoemLocalDataSource.saveDetail(
+    detail: PoemDetailDto,
+    temporary: Boolean = false,
+) {
     val key = detail.header.poemKey
     saveDetail(
         header = detail.header.toLocalHeader(),
         requireExisting = true,
+        temporary = temporary,
         content = Poem_contents(key, detail.poem, detail.backgroundImageSha256),
         audios = detail.audios.map { audio ->
             val timestamps = audio.verseEndMs?.let { Json.encodeToString(it) }

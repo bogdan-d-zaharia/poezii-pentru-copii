@@ -43,6 +43,7 @@ class FavoritesTest {
     @Test
     fun syncAfterMigrationPopulatesVerseCountWithoutLosingFavorite() = runBlocking {
         // Recreate the v1 column layout with a saved poem and favorite.
+        driver.execute(null, "DROP TABLE temporary_details", 0)
         driver.execute(null, "ALTER TABLE poem_headers DROP COLUMN verse_count", 0)
         driver.execute(null, """
             INSERT INTO poem_headers (poem_key, title, language, version)
@@ -50,7 +51,8 @@ class FavoritesTest {
         """.trimIndent(), 0)
         driver.execute(null, "INSERT INTO poem_contents VALUES ('iarna', 'Vers', NULL)", 0)
         local.addFavorite("iarna")
-        PoeziiDatabase.Schema.synchronous().migrate(driver, 1, 2)
+        PoeziiDatabase.Schema.synchronous().migrate(driver, 1, 4)
+        assertTrue(local.temporaryFiles().isEmpty())
         assertEquals(null, local.observeHeaders().first().single().verse_count)
         save(poem.copy(version = 2, verseCount = 12))
         assertEquals(12L, local.observeHeaders().first().single().verse_count)

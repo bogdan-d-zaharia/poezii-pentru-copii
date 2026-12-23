@@ -1,0 +1,6 @@
+CREATE TABLE temporary_details (
+    poem_key TEXT NOT NULL PRIMARY KEY REFERENCES poem_contents(poem_key) ON DELETE CASCADE,
+    last_access INTEGER NOT NULL
+) WITHOUT ROWID;
+
+CREATE INDEX idx_temporary_details_last_access ON temporary_details(last_access);
